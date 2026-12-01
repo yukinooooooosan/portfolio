@@ -65,6 +65,24 @@ a.subtle-button:focus-visible { outline: 3px solid #ffdc8d; outline-offset: 3px;
 .danger-button { background: transparent; color: #f4cbcc; border: 1px solid #c08c917d; }
 .primary-button:not(:disabled):hover,.secondary-button:not(:disabled):hover,.danger-button:not(:disabled):hover,.allin-button:hover { filter: brightness(1.14); }
 .primary-button:not(:disabled):active,.secondary-button:not(:disabled):active { transform: translateY(1px); }
+[data-action="continue-dialogue"] {
+  position: relative; isolation: isolate; overflow: hidden;
+  /* Leave the full gauge visible for a beat before the dialogue advances. */
+  --fill-duration: max(0ms, calc(var(--wait-duration) - 80ms));
+}
+[data-action="continue-dialogue"]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: #705236; box-shadow: inset -2px 0 #eac482;
+  transform-origin: left center;
+  animation: dialogue-wait var(--fill-duration) linear var(--wait-delay) both;
+}
+@keyframes dialogue-wait { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-action="continue-dialogue"]::before {
+    animation-duration: var(--fill-duration) !important;
+    animation-timing-function: steps(8, end);
+  }
+}
 .full-width { width: 100%; }
 .seat-kohaku { --seat: #ffc38e; --seat-dark: #6d3231; --poster: #4a252b; }
 .seat-blond-dealer { --seat: #b1e6c6; --seat-dark: #36584c; --poster: #223e35; }
