@@ -27,7 +27,7 @@ const characters = (() => {
     {
       id: 'blond-dealer', name: 'りつ', displayName: 'Ritsu', patient: true,
       intro: 'あと一卓だけ。今夜は俺も、こっちの席。', fullPortraitSet: true,
-      art: originalArt('blond-dealer'), soulAccent: '#235949', linkedMotion: true,
+      art: originalArt('blond-dealer'), soulAccent: '#235949', chestMotion: false,
       ...ritsu
     }
   ];

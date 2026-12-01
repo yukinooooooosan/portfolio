@@ -70,6 +70,9 @@ const portraitMotion = (() => {
   function attach(img, options = {}) {
     const entry = typeof portraitAssets !== 'undefined' && portraitAssets.describe(img?.getAttribute('src'));
     if (!entry?.motion) return () => {};
+    const profile = characters.find(character => character.id === entry.character);
+    const chestMotion = profile?.chestMotion !== false;
+    if (!chestMotion && (!entry.motion.blink || options.reaction)) return () => {};
     const scene = img.parentElement;
     const params = new URLSearchParams(location.search);
     const mode = params.get('debug') === '1' ? params.get('motion') : null;
@@ -80,9 +83,9 @@ const portraitMotion = (() => {
     canvas.setAttribute('aria-hidden', 'true');
     canvas.hidden = true;
     canvas.dataset.motion = 'loading';
-    canvas.dataset.motionKind = 'chest';
-    const linkedMotion = characters.find(profile => profile.id === entry.character)?.linkedMotion;
-    canvas.dataset.motionSync = linkedMotion ? 'linked' : 'paired';
+    canvas.dataset.motionKind = chestMotion ? 'chest' : 'blink';
+    const linkedMotion = profile?.linkedMotion;
+    if (chestMotion) canvas.dataset.motionSync = linkedMotion ? 'linked' : 'paired';
     img.after(canvas);
     const oldOpacity = img.style.opacity;
     let gl, program, buffer, baseTexture, blinkTexture, eyeImage;
@@ -175,7 +178,7 @@ const portraitMotion = (() => {
         if (now-nextBlink >= 180) nextBlink = now + 2800 + Math.random()*2700;
         if (mode === 'blink') amount = 1;
         if (!eyesReady || options.reaction) amount = 0;
-        gl.uniform1f(uniforms.displacement, .069 * wave);
+        gl.uniform1f(uniforms.displacement, chestMotion ? .069 * wave : 0);
         gl.uniform1f(uniforms.blink, amount);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         img.style.opacity = '0';
