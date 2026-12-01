@@ -86,8 +86,10 @@
         }
       }
       const muted = gameRoot.dataset.speech === 'off';
-      const timer = setTimeout(finish, muted ? 650 : stage.readingTime(rival.line));
-      tableSpeech = { label, finish };
+      const duration = muted ? 650 : stage.readingTime(rival.line);
+      const startedAt = performance.now();
+      const timer = setTimeout(finish, duration);
+      tableSpeech = { label, finish, duration, startedAt };
       render();
       if (!muted) {
         announcement.textContent = `${label}。${rival.name}「${rival.line}」`;
@@ -1088,7 +1090,8 @@
 
   function renderAction() {
     if (tableSpeech) return `<section class="action-panel waiting"><h2>${tableSpeech.label}</h2>
-      <button type="button" class="secondary-button" data-action="continue-dialogue">次へ ›</button></section>`;
+      <button type="button" class="secondary-button" data-action="continue-dialogue"
+        style="--wait-duration:${tableSpeech.duration}ms; --wait-delay:${tableSpeech.startedAt - performance.now()}ms">次へ ›</button></section>`;
     const you = players[0];
     if (game.phase === 'rolling') return '<section class="action-panel"><h2>ダイスを振っています…</h2></section>';
     if (game.phase === 'choose') return `<section class="action-panel"><h2>公開するダイスを１個選ぶ</h2><p class="choose-hint">二人が選び終えたら同時に公開します。</p><button class="primary-button full-width" data-action="confirm-first" ${game.selected === null ? 'disabled' : ''}>この目を公開する</button></section>`;
