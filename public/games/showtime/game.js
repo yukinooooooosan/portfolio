@@ -36,7 +36,7 @@
   const roll = () => 1 + Math.floor(rand() * 6);
   const expressions = {
     claim: 'challenge', bothClaim: 'challenge', exposeTrue: 2, exposeBluff: 'challenge', bet4: 'challenge', raise: 'challenge', faceRaise: 'challenge',
-    remember: 'remember', allin: 'resolve', bluff: 'embarrassed', pale: 'pale',
+    fooledByBluff: 'embarrassed', sawTrueClaim: 0, remember: 'remember', allin: 'resolve', bluff: 'embarrassed', pale: 'pale',
     despair: 'despair', comeback: 'comeback', win: 2, foldWin: 2, champion: 2, loss: 1, fold: 1
   };
   const preloadedRivals = new Set();
@@ -64,6 +64,15 @@
     p.bubbleSide = Math.random() < .5 ? 'left' : 'right';
     p.bubbleRow = ['top', 'middle', 'bottom'][Math.floor(Math.random() * 3)];
     p.mood = expressions[action] ?? 0;
+  }
+
+  function reactToClaimReveal(rival, winner) {
+    const real = handScore(winner).isTriple;
+    const action = winner === rival ? (real ? 'exposeTrue' : 'exposeBluff')
+      : (real ? 'sawTrueClaim' : 'fooledByBluff');
+    speak(rival, action);
+    const lastDie = winner.hand.find((_, i) => i !== winner.publicIndex && i !== winner.showIndex);
+    rival.line = rival.line.replace('{lastDie}', String(lastDie));
   }
 
   // Only pass publicly visible faces here. Enumerate hypothetical completions
@@ -762,7 +771,8 @@
     }
     game.lastResult.exposed = exposed;
     const tied = winners.length === 2;
-    speak(rival, exposed === rival ? (handScore(rival).isTriple ? 'exposeTrue' : 'exposeBluff') : busted === rival ? 'despair' : busted ? 'champion'
+    if (exposed) reactToClaimReveal(rival, exposed);
+    else speak(rival, busted === rival ? 'despair' : busted ? 'champion'
       : byFold ? (rival.folded ? 'fold' : 'foldWin') : liars.includes(rival) ? 'bluff'
       : tied ? 'tie' : winners.includes(rival) ? 'win' : 'loss');
     await showVerdict(winners, liars, byFold, busted);
@@ -1582,7 +1592,7 @@
   // it automatically; an explicit ?debug=1 also supports shared preview URLs.
   const debugRequested = new URLSearchParams(location.search).get('debug') === '1';
   if (debugRequested || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-    import('./debug.mjs?v=8').then(({ installDebug }) => installDebug({
+    import('./debug.mjs?v=9').then(({ installDebug }) => installDebug({
       rivals,
       restore(snapshot) {
         players.splice(0, players.length, ...snapshot.players);
@@ -1592,6 +1602,7 @@
         focusPhase();
         if (snapshot.action === 'bust') showBustArt();
         if (snapshot.action === 'photo') openPhoto(endingPhotos()[0]);
+        if (snapshot.action === 'fold') actBet('fold');
         if (snapshot.action === 'showdown') settle(false);
         if (snapshot.action === 'roll') {
           game.phase = 'rolling';

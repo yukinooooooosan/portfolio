@@ -8,6 +8,8 @@ export const DEBUG_SCENES = [
   { id: 'bet', group: '開始・対戦中', label: 'ベット・チェック', hint: 'あなたの手番で止まります。操作すると対戦が進みます。' },
   { id: 'call', group: '開始・対戦中', label: 'コール・レイズ・フォールド', hint: '相手が４枚ベットした状態です。' },
   { id: 'dice-roll', group: 'スプラッシュ演出', label: 'ROUND → DICE ROLL', hint: 'ラウンド開始とダイスロールの演出を再生します。' },
+  { id: 'fold-player-bluff', group: 'スプラッシュ演出', label: 'あなたのブラフで相手が降りる' },
+  { id: 'fold-rival-bluff', group: 'スプラッシュ演出', label: '相手のブラフであなたが降りる' },
   { id: 'showdown-win', group: 'スプラッシュ演出', label: 'SHOWDOWN・勝利', hint: '伏せ目を公開し、得点を加算してから勝利を表示します。' },
   { id: 'showdown-loss', group: 'スプラッシュ演出', label: 'SHOWDOWN・敗北' },
   { id: 'showdown-draw', group: 'スプラッシュ演出', label: 'SHOWDOWN・同点' },
@@ -135,6 +137,16 @@ export function createDebugSnapshot(input, context) {
       you.publicIndex = null;
       action = 'roll';
       break;
+    case 'fold-player-bluff':
+    case 'fold-rival-bluff': {
+      const winner = scene === 'fold-player-bluff' ? you : rival;
+      players.forEach(p => { p.showIndex = 1; });
+      Object.assign(winner, { hand: [3, 3, 5], claim: true, betPaid: 2, contributed: 5, chips: 15 });
+      if (winner === rival) rival.line = profile.voices.claim[0];
+      Object.assign(game, { phase: 'bet', bet: 2, pot: 8, betQueue: [winner === you ? 1 : 0] });
+      action = 'fold';
+      break;
+    }
     case 'showdown-win':
     case 'showdown-loss':
     case 'showdown-draw':
