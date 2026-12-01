@@ -45,6 +45,8 @@ h1:focus, h2:focus { outline: none; }
   background: transparent; border-radius: 3px; font-size: .81rem; font-weight: 650;
 }
 .subtle-button { display: inline-flex; align-items: center; gap: 7px; }
+a.subtle-button { text-decoration: none; }
+a.subtle-button:focus-visible { outline: 3px solid #ffdc8d; outline-offset: 3px; }
 .subtle-button:hover,.icon-button:hover { background: #3a2b2e; border-color: var(--line); }
 .help-icon,.sound-icon { font-style: normal; color: var(--gold); }
 .help-icon { display: inline-grid; place-items: center; border-radius: 50%; border: 1px solid; width: 15px; height: 15px; font: 700 11px/1 serif; }

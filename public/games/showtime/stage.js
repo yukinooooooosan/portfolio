@@ -249,7 +249,7 @@ const stage = (() => {
       <p class="fx-roll-result"></p></div>`;
     overlay.hidden = false;
     await animateDice([face]);
-    overlay.querySelector('.fx-roll-result').textContent = `${face}の目を公開 · ＋2点`;
+    overlay.querySelector('.fx-roll-result').textContent = `${face}の目を公開`;
     await pause(quote ? 1050 : 480);
     clearOverlay();
   }

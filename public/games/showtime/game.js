@@ -2,7 +2,6 @@
   'use strict';
 
   const gameRoot = document.querySelector('#game');
-  const rules = document.querySelector('#rules-dialog');
   const hud = document.querySelector('#round-hud');
   const announcement = document.querySelector('#phase-announcement');
   const matchHud = document.querySelector('#match-hud');
@@ -26,7 +25,6 @@
   }
 
   const startingChips = 20;
-  const rerollCost = 2;
   const extensionInterval = 5;
   const extensionCost = 2;
   let tableView;
@@ -72,7 +70,7 @@
 
   // Only pass publicly visible faces here. Enumerate hypothetical completions
   // using the same scoring rules as the showdown.
-  function possibleScores(faces, claim) {
+  function possibleScores(faces, claim, rerolled) {
     let max = 0;
     let sum = 0;
     let count = 0;
@@ -80,7 +78,7 @@
     const showIndex = faces.length === 2 ? 1 : null;
     function complete() {
       if (hand.length === 3) {
-        const result = handScore({ hand, showIndex, claim });
+        const result = handScore({ hand, showIndex, claim, rerolled });
         if (claim && !result.isTriple) return;
         max = Math.max(max, result.value);
         count++;
@@ -113,8 +111,7 @@
       case 'choose': return game.selected === null
         ? '見せるのは１個だけ。残りの２個をどう読ませるか考えてみよう。'
         : `「${you.hand[game.selected]}」を見せる？　公開するまでは選び直せるよ。`;
-      case 'show': return game.soul ? '公開で＋２点。魂戦はお互いに１回だけ無料で振り直せるよ。'
-        : canReroll(you) ? `公開で＋２点。振り直すなら${rival.name}に${rerollCost}枚渡すよ。` : `公開で＋２点。振り直しには手元に${rerollCost}枚必要だよ。`;
+      case 'show': return 'そのまま公開なら＋２点。無料で振り直すと、出た目はすぐ公開されるよ。';
       case 'claim': return handScore(you).isTriple
         ? `宣言が決まれば POWER ${handScore({ ...you, claim: true }).value}。宣言する？`
         : '３個目は違う目。ブラフ宣言は手を開いたときに失敗するよ。';
@@ -183,12 +180,12 @@
     const sum = faces.reduce((a, b) => a + b, 0);
     const shown = faces.length === 2;
     const subtotal = shown
-      ? `公開目 ${faces.join('＋')}＝${sum} ／ SHOW＋2` : `公開目の小計 ${sum}`;
+      ? `公開目 ${faces.join('＋')}＝${sum}${hasShowBonus(p) ? ' ／ SHOW＋2' : ''}` : `公開目の小計 ${sum}`;
     if (p.folded || game.phase === 'result') {
       return `<div class="public-score"><small>${subtotal}</small><strong>残りは非公開</strong></div>`;
     }
     const declared = shown && p.claim;
-    const { max } = possibleScores(faces, declared);
+    const { max } = possibleScores(faces, declared, p.rerolled);
     const beforeShow = !shown && ['show', 'claim', 'reply'].includes(game.phase);
     const note = beforeShow ? ' · SHOW前' : '';
     return `<div class="public-score"><small>${subtotal}${note}</small>
@@ -202,6 +199,8 @@
     pair: { name: 'ペア', splash: 'PAIR' },
     none: { name: '役なし', splash: 'NO COMBO' }
   };
+
+  function hasShowBonus(p) { return p.showIndex !== null && !p.rerolled; }
 
   function handScore(p) {
     const [a, b, c] = [...p.hand].sort((x, y) => x - y);
@@ -218,7 +217,7 @@
       combo = combos.stairs;
       bonuses.push({ label: combo.name, points: 4 });
     }
-    if (shown) bonuses.push({ label: 'SHOW', points: 2 });
+    if (hasShowBonus(p)) bonuses.push({ label: 'SHOW', points: 2 });
     if (isTriple && shown && p.claim) {
       bonuses.push(a === 1
         ? { label: 'ピンゾロ宣言', points: 37 }
@@ -300,8 +299,7 @@
     present({ you: players[0].chips, rival: players[1].chips, pot: game.pot }, game.pot);
   }
   function canBet(p) { return !p.folded && p.chips > 0; }
-  function rerollFee() { return game.soul ? 0 : rerollCost; }
-  function canReroll(p) { return !p.rerolled && p.showIndex === null && p.chips >= rerollFee(); }
+  function canReroll(p) { return !p.rerolled && p.showIndex === null; }
   function matchEnded() { return players.some(p => p.chips === 0); }
   function ante() { return Math.min(game.round, 5); }
   function isExtensionRound(round) { return round > 1 && (round - 1) % extensionInterval === 0; }
@@ -336,7 +334,7 @@
     if (!canReroll(p) || handScore(p).isTriple) return null;
     const baseline = handScore({ ...p, showIndex: 0 }).value;
     let bestIndex = null;
-    let bestGain = game.soul ? 0 : p.patient ? 3.5 : 2.25;
+    let bestGain = 0;
 
     for (const index of p.hand.keys()) {
       if (index === p.publicIndex) continue;
@@ -344,7 +342,7 @@
       let sum = 0;
       for (let face = 1; face <= 6; face++) {
         hand[index] = face;
-        sum += handScore({ hand, showIndex: index, claim: true }).value;
+        sum += handScore({ hand, showIndex: index, claim: true, rerolled: true }).value;
       }
       const gain = sum / 6 - baseline;
       if (gain > bestGain) {
@@ -411,7 +409,7 @@
       }
     });
     render();
-    if (!rules.open) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
     await animateTableCoins(players.map(p => ({ from: tableSeat(p), to: 'pot', amount: p.contributed })));
     await rollOpening();
   }
@@ -438,7 +436,7 @@
     render();
     await stage.cue({
       phase: phaseCard('show'), kind: 'show', title: 'SHOW TIME',
-      subtitle: game.soul ? '魂戦は双方とも、伏せた１個を無料で振り直せる。' : '２個目を見せて＋２点。伏せたままでも進める。',
+      subtitle: 'そのまま公開で＋２点。無料で振り直して公開することもできる。',
       displayName: players[1].displayName, portrait: battleArt(players[1]), duration: 1150
     });
     game.busy = false;
@@ -470,20 +468,15 @@
 
   async function rerollShow(p, index) {
     if (!canReroll(p) || !Number.isInteger(index) || index < 0 || index >= p.hand.length || index === p.publicIndex) return;
-    const other = p.human ? players[1] : players[0];
-    const fee = rerollFee();
-    p.chips -= fee;
-    other.chips += fee;
     p.showIndex = index;
     p.rerolled = true;
     p.hand[index] = roll();
-    if (fee) await animateTableCoins([{ from: tableSeat(p), to: tableSeat(other), amount: fee }]);
     const rival = players[1];
     if (game.soul) {
       rival.line = pickLine(soulLines[rival.id][p.human ? 'playerReroll' : 'reroll'], rival.line);
       p.rerollLine = rival.line;
     }
-    await stage.reroll(p.hand[index], fee ? `${p.name} → ${other.name} · ${fee}枚` : `魂戦 · ${p.name}の無料リロール`, game.soul ? rival.line : '');
+    await stage.reroll(p.hand[index], `${p.name}の無料リロール`, game.soul ? rival.line : '');
   }
 
   async function startBetting() {
@@ -595,7 +588,7 @@
     const hand = handScore(p);
     const you = players[0];
     const wary = p.patient;
-    const publicStrength = possibleScores(publicFaces(you), false).mean;
+    const publicStrength = possibleScores(publicFaces(you), false, you.rerolled).mean;
     const edge = hand.value - publicStrength;
     const options = actionOptions(p);
     let choice;
@@ -765,7 +758,7 @@
     const rival = players[1];
     const table = gameRoot.querySelector('[data-dice-table]');
     if (table) {
-      if (!rules.open && table.getBoundingClientRect().top < matchHud.offsetHeight) {
+      if (table.getBoundingClientRect().top < matchHud.offsetHeight) {
         table.scrollIntoView({ block: 'start' });
       }
       const moves = winners.map(p => ({ from: 'pot', to: tableSeat(p), amount: amount / winners.length }));
@@ -781,7 +774,7 @@
     game.busy = false;
     stage.play(tied || winners.includes(players[0]) ? 'win' : 'loss');
     render();
-    if (!rules.open) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
     focusPhase();
     if (busted?.human) showBustArt();
   }
@@ -906,7 +899,7 @@
     const rolling = game.phase === 'rolling';
     const score = !rolling && !hidden ? handScore(p) : null;
     const combo = score && score.combo !== combos.none ? score.combo : null;
-    const showBonus = !rolling && p.showIndex !== null && (!hidden || faces.length === 2);
+    const showBonus = !rolling && hasShowBonus(p) && (!hidden || faces.length === 2);
     const publicPower = faces.reduce((sum, face) => sum + face, 0) + (showBonus ? 2 : 0);
     const value = p.human && rolling ? '—' : score?.value ?? publicPower;
     const label = value === '—' ? 'ロール中' : `POWER ${value}${hidden ? `、未公開${hidden}個` : ''}`;
@@ -939,7 +932,7 @@
 
   function renderTableSide(p) {
     const badges = [];
-    if (p.rerolled) badges.push(`<span class="badge reroll">REROLL · ${game.soul ? 'FREE' : `−${rerollCost}枚`}</span>`);
+    if (p.rerolled) badges.push('<span class="badge reroll">REROLL · FREE</span>');
     if (p.claim && !['rolling', 'choose', 'show', 'claim'].includes(game.phase)) badges.push('<span class="badge claim">TRIPLE CLAIM</span>');
     if (p.human && p.claim && !handScore(p).isTriple) badges.push('<span class="badge claim">BLUFF</span>');
     if (p.folded) badges.push('<span class="badge fold">FOLD</span>');
@@ -954,7 +947,7 @@
     let limit = '';
     if (faces.length && !handsRevealed() && !p.folded && game.phase !== 'result') {
       const declared = faces.length === 2 && p.claim;
-      limit = `<small class="mobile-hand-limit">${declared ? '成功時 ' : ''}MAX ${possibleScores(faces, declared).max}</small>`;
+      limit = `<small class="mobile-hand-limit">${declared ? '成功時 ' : ''}MAX ${possibleScores(faces, declared, p.rerolled).max}</small>`;
     }
     const current = game.phase === 'bet' && game.betQueue[0] === players.indexOf(p);
     return `<div class="table-lane table-${seat}${current ? ' table-current' : ''}">
@@ -1012,18 +1005,14 @@
     if (game.phase === 'choose') return `<section class="action-panel"><h2>公開するダイスを１個選ぶ</h2><p class="choose-hint">残りの２個は相手に見えません。</p><button class="primary-button full-width" data-action="confirm-first" ${game.selected === null ? 'disabled' : ''}>この目を公開する</button></section>`;
     if (game.phase === 'show') {
       const selected = game.selectedShow !== null;
-      const rival = players[1];
-      const fee = game.soul ? 'この一投では双方1回ずつ、伏せたダイスを1個無料で振り直して公開できます。' : canReroll(you)
-        ? `選んだ伏せ目は、${rival.name}に${rerollCost}枚渡すと振り直して公開できます。`
-        : `リロールには手元に${rerollCost}枚必要です。`;
       return `<section class="action-panel"><h2>もう１個、見せる？</h2>
-        <p>公開で得点＋２。同じ目が並べばトリプル宣言もできます。</p>
+        <p>そのまま公開で＋２点。公開した２個が揃えばトリプル宣言できます。</p>
         <div class="button-row">
           <button class="secondary-button" data-action="skip-show">隠したまま進む</button>
           <button class="primary-button" data-action="confirm-show" ${selected ? '' : 'disabled'}>SHOWする ＋2</button>
-          <button class="secondary-button reroll-button" data-action="reroll-show" aria-describedby="reroll-fee" ${selected && canReroll(you) ? '' : 'disabled'}>振り直して公開 · ${game.soul ? '無料' : `${rerollCost}枚`}</button>
+          <button class="secondary-button reroll-button" data-action="reroll-show" aria-describedby="reroll-note" ${selected && canReroll(you) ? '' : 'disabled'}>振り直して公開 · 無料</button>
         </div>
-        <p id="reroll-fee" class="reroll-fee">${fee}</p>
+        <p id="reroll-note" class="reroll-fee">振り直しは各自１回。出た目は即公開され、SHOWの＋２点はつきません。</p>
       </section>`;
     }
     if (game.phase === 'reveal') return '<section class="action-panel waiting"><h2>チップを精算中…</h2></section>';
@@ -1135,9 +1124,6 @@
     const refunds = result.refund
       ? `<li><span>余剰チップの返却</span><b>${result.refund.name} · ${result.refundAmount}枚</b></li>`
       : '';
-    const fees = players.map((p, i) => p.rerolled
-      ? `<li><span>リロール料</span><b>${p.name} → ${players[1 - i].name} · ${rerollCost}枚</b></li>`
-      : '').join('');
     const extension = isExtensionRound(game.round)
       ? `<li><span>卓の延長料</span><b>${game.extensionFee ? `あなた → 店 · ${game.extensionFee}ドル` : '免除 · 0ドル'}</b></li>` : '';
     const rival = players[1];
@@ -1146,7 +1132,7 @@
     const offer = wardrobeOffer();
     if (offer?.affordable) next = '買わずに勝利を確定';
     if (completeVictory()) next = '完全勝利のエンディングへ';
-    const details = `<ul class="pot-payouts" aria-label="チップの精算">${payouts}${refunds}${fees}${extension}${sale}</ul>
+    const details = `<ul class="pot-payouts" aria-label="チップの精算">${payouts}${refunds}${extension}${sale}</ul>
       <ul class="receipt-list" aria-label="この回の収支と出目">${rows}</ul>`;
     if (onTable) {
       const buy = offer ? `<button class="secondary-button" data-action="buy-garment" ${offer.affordable ? '' : 'disabled'}>${offer.price}枚で買取</button>` : '';
@@ -1196,7 +1182,7 @@
     players.forEach(dealHand);
     rival.line = pickLine(soulLines[rival.id][first ? 'playing' : 'again'], rival.line);
     render();
-    if (!rules.open) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
     if (first) await animateTableCoins([{ from: 'you', to: 'pot', amount: game.soul.stake }]);
     await rollOpening();
   }
@@ -1229,7 +1215,7 @@
     game.busy = false;
     stage.play(!winner ? 'land' : winner.human ? 'win' : 'loss');
     render();
-    if (!rules.open) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
     focusPhase();
     if (winner === rival) showBustArt();
   }
@@ -1428,7 +1414,6 @@
   }
 
   function focusPhase() {
-    if (rules.open) return;
     const die = gameRoot.querySelector('button.die-button');
     if (die) {
       die.focus({ preventScroll: true });
@@ -1580,7 +1565,7 @@
       game.ending = game.soul.verdict === 'win' ? 'spent' : 'defeat';
       game.finalePage = game.ending === 'spent' ? 0 : null;
       render();
-      if (!rules.open) window.scrollTo(0, 0);
+      window.scrollTo(0, 0);
       focusPhase();
     }
     else if (action === 'advance-ending' && game.phase === 'gameover' && index === game.finalePage) {
@@ -1591,17 +1576,13 @@
     }
     else if (action === 'next' && game.phase === 'result') nextRound();
   });
-  document.querySelector('#rules-button').addEventListener('click', () => rules.showModal());
-  document.querySelector('#close-rules').addEventListener('click', () => rules.close());
-  document.querySelector('#rules-done').addEventListener('click', () => rules.close());
-  rules.addEventListener('click', event => { if (event.target === rules) rules.close(); });
   render();
 
   // Keep the scene picker out of normal hosted play. Local development enables
   // it automatically; an explicit ?debug=1 also supports shared preview URLs.
   const debugRequested = new URLSearchParams(location.search).get('debug') === '1';
   if (debugRequested || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-    import('./debug.mjs?v=4').then(({ installDebug }) => installDebug({
+    import('./debug.mjs?v=5').then(({ installDebug }) => installDebug({
       rivals, wardrobe, voices, soulLines,
       restore(snapshot) {
         players.splice(0, players.length, ...snapshot.players);

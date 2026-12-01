@@ -22,7 +22,7 @@ export const DEBUG_SCENES = [
   { id: 'hand-triple', group: '相棒の会話', label: '自分の手・トリプル', hint: '４・４・４。宣言前のトリプルです。' },
   { id: 'hand-pin', group: '相棒の会話', label: '自分の手・ピンゾロ', hint: '１・１・１。宣言成功時は特別なボーナスが付きます。' },
   { id: 'hand-none', group: '相棒の会話', label: '自分の手・役なし', hint: '１・３・６。合計10点で役がない手です。' },
-  { id: 'hand-reroll', group: '相棒の会話', label: '自分の手・振り直し後の連番', hint: '振り直し料２枚を支払い、連番とSHOWで21点になった場面です。' },
+  { id: 'hand-reroll', group: '相棒の会話', label: '自分の手・振り直し後の連番', hint: '無料で振り直し、出目と連番の加点で19点になった場面です。' },
   { id: 'round-win', group: 'ラウンド決着・衣装', label: 'ラウンド勝利' },
   { id: 'round-loss', group: 'ラウンド決着・衣装', label: 'ラウンド敗北' },
   { id: 'round-draw', group: 'ラウンド決着・衣装', label: 'ラウンド引き分け' },
@@ -161,8 +161,6 @@ export function createDebugSnapshot(input, context) {
       you.hand = [4, 5, 6];
       you.showIndex = 1;
       you.rerolled = true;
-      you.chips -= 2;
-      rival.chips += 2;
       rival.showIndex = 1;
       break;
     case 'danger-low':
