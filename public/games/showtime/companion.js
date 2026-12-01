@@ -118,6 +118,11 @@ const companionGuide = (() => {
     rivalAllin: ['{rivalName}、残り全部出したっす。まだ空っぽにしたことにはならないっすよ。', '向こうも財布ごと勝負っすね。ニヤけるのは結果を見てからっす。'],
     bankrupt: ['{rivalName}、もうチップないっす。分からせちゃいましたねぇ。', 'へへっ、すっからかんっす。さっきまでの威勢、どこ行ったんすか。'],
     parentShow: ['旦那が親っす。こっちの二個目を見たあとで、向こうが振り直せるっすよ。','見せて誘うか、伏せて焦らすか。へへっ、今日は旦那からっす。'],
+    childChase: ['向こうは{first}が二つ。旦那、そのままなら{keep}点っす。{discard}を振り直して{target}、狙います？'],
+    childPair: ['向こうは{first}が二つっす。旦那、今の手で点を取るか、振り直して勝負するかっすよ。','{first}が二つ見えたっす。三つ目もあると思います、旦那？'],
+    childHide: ['見えてるのは{first}一個っす。向こうは二点を捨ててまで隠したっすよ。旦那はどうします？'],
+    childKept: ['向こうは{first}と{second}で、見せたぶん二点も取ったっす。旦那も二点拾うか、出目を変えます？'],
+    childRerolled: ['振り直して{second}、最初の{first}と合わせて二個見えたっす。次は旦那の一投っすよ。'],
     childShow: ['あちらはもう決めたっす。旦那、今の二点で足りそうっすか？','向こうの指はもうダイスから離れたっす。さ、こっちはどう出るっすか。'],
     bothClaim: ['二人とも言ったぁ！　今は同額っす。子からチェックか上乗せっすよ。','揃ってるって二人とも真顔っすねぇ。手を開く前に、もうひと芝居できますぜ。'],
     rivalBluffWin: ['……最後の一個、違ったっす。旦那、次にあの顔したら覚えておきましょ。','うわ、今ので降ろされたっすか。自分までまんまと乗せられたっす。'],
@@ -211,7 +216,7 @@ const companionGuide = (() => {
       // Selection/viewport changes must not reroll dialogue. Actual betting events may.
       const key = JSON.stringify([round, c.phase, c.ending, c.outfit, c.purchase, c.outcome,
         c.youChips, c.rivalChips, c.toCall, c.bet, c.yourTurn, c.rivalAction,
-        c.youParent, c.bluffWin, c.winningBluff, c.youClaim, c.rivalClaim, c.yourTriple, c.knownBluff, c.lossStreak, c.winStreak,
+        c.rivalFaces, c.rivalRerolled, c.chase, c.youParent, c.bluffWin, c.winningBluff, c.youClaim, c.rivalClaim, c.yourTriple, c.knownBluff, c.lossStreak, c.winStreak,
         c.yourCombo, c.yourHandKey, c.yourRerolled, c.yourScore, c.soul, c.soulVerdict]);
       if (cache.has(key)) return cache.get(key);
       const rival = opponents[c.character] ?? {};
@@ -226,7 +231,11 @@ const companionGuide = (() => {
       let event, kind = 'advice', pool;
       if (c.purchase && c.phase === 'result') { event = `outfit${c.outfit}`; kind = 'wardrobe'; }
       else if (c.phase === 'gameover' && c.ending === 'offer') { event = 'soulOffer'; kind = 'event'; }
-      else if (c.soul) {
+      else if (c.phase === 'show' && !c.youParent && c.rivalFaces?.length) {
+        const [first, second] = c.rivalFaces;
+        if (first === second) event = c.chase ? 'childChase' : 'childPair';
+        else event = second == null ? 'childHide' : c.rivalRerolled ? 'childRerolled' : 'childKept';
+      } else if (c.soul) {
         event = c.soulVerdict === 'win' ? 'soulWin' : c.soulVerdict === 'loss' ? 'soulLoss'
           : c.soulVerdict === 'tie' ? 'soulDraw' : 'soulPlay';
         kind = c.soulVerdict ? 'result' : 'advice';
@@ -268,8 +277,10 @@ const companionGuide = (() => {
       const chosen = choices[Math.min(choices.length - 1, Math.floor(random() * choices.length))];
       recent.push(chosen.id);
       if (recent.length > 12) recent.shift();
+      const [first, second] = c.rivalFaces ?? [];
       const rivalName = rivalNames[c.character] ?? '相手';
-      return remember({ ...chosen, kind, text: chosen.text.replace(/\{(youChips|rivalChips|toCall|yourScore|rivalName)\}/g, (_, field) => field === 'rivalName' ? rivalName : c[field]) });
+      const fields = { ...c, ...c.chase, first, second, rivalName };
+      return remember({ ...chosen, kind, text: chosen.text.replace(/\{(first|second|keep|discard|target|youChips|rivalChips|toCall|yourScore|rivalName)\}/g, (_, field) => fields[field]) });
 
       function remember(message) {
         cache.set(key, message);

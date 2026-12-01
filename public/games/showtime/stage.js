@@ -129,6 +129,10 @@ const stage = (() => {
     </div>`;
   }
 
+  function readingTime(line) {
+    return Math.min(6200, Math.max(2200, 1150 + line.length * 100));
+  }
+
   function phaseHold(duration, image, sequence) {
     const skip = overlay.querySelector('.cutin-skip');
     overlay.removeAttribute('aria-hidden');
@@ -238,19 +242,28 @@ const stage = (() => {
     clearOverlay();
   }
 
-  async function reroll(face, subtitle, quote = '') {
+  async function reroll(face, subtitle, quote = '', resultQuote = '') {
     play('roll');
-    if (reducedMotion.matches || typeof Element.prototype.animate !== 'function') return;
     overlay.dataset.kind = 'reroll';
     overlay.innerHTML = `<div class="fx-panel rolling-panel">
       <span class="fx-kicker">${subtitle}</span><strong class="fx-title">RE-ROLL</strong>
       <div class="roll-tray">${cube(face)}</div>
-      ${quote ? `<q class="speech-bubble fx-quote">${quote}</q>` : ''}
-      <p class="fx-roll-result"></p></div>`;
+      <p class="fx-roll-result" role="status"></p>
+      <q class="speech-bubble fx-quote" ${quote ? '' : 'hidden'}>${quote}</q>
+      <button class="cutin-skip" type="button" hidden>次へ ›</button></div>`;
     overlay.hidden = false;
-    await animateDice([face]);
+    overlay.removeAttribute('aria-hidden');
+    if (reducedMotion.matches || typeof Element.prototype.animate !== 'function') {
+      overlay.querySelector('.roll-tray').classList.add('still-dice');
+    } else await animateDice([face]);
     overlay.querySelector('.fx-roll-result').textContent = `${face}の目を公開`;
-    await pause(quote ? 1050 : 480);
+    if (resultQuote) {
+      const bubble = overlay.querySelector('q');
+      bubble.textContent = resultQuote;
+      bubble.hidden = false;
+    }
+    overlay.querySelector('.cutin-skip').hidden = false;
+    await phaseHold(resultQuote || quote ? readingTime(resultQuote || quote) : 1100);
     clearOverlay();
   }
 
@@ -411,7 +424,6 @@ const stage = (() => {
       clearOverlay();
       return;
     }
-    if (reducedMotion.matches) return;
     overlay.dataset.kind = kind;
     overlay.innerHTML = phase ? phasePanel(phase, title, subtitle, details, portrait, true, displayName) : `<div class="fx-panel${portrait ? ' fx-with-portrait' : ''}" style="${verdictPortrait.sceneStyle?.(portrait) || ''}">
       ${portrait ? `${verdictPortrait.image(portrait, '', 'fx-portrait')}<span class="cutin-name" lang="en">${displayName}</span>` : ''}
@@ -420,12 +432,11 @@ const stage = (() => {
         ${quote ? `<q class="speech-bubble fx-quote">${quote}</q>` : ''}
       </div>
       ${details}
-      </div>`;
+      <button class="cutin-skip" type="button">次へ ›</button></div>`;
     overlay.hidden = false;
-    if (phase) await phaseHold(duration);
-    else await pause(duration);
+    await phaseHold(quote ? Math.max(duration, readingTime(quote)) : duration);
     clearOverlay();
   }
 
-  return { unlock, play, roll, reroll, cue, cube, showdown };
+  return { unlock, play, roll, reroll, cue, cube, showdown, readingTime };
 })();

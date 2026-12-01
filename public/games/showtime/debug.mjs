@@ -1,4 +1,4 @@
-import { DEBUG_SCENES, normalizeDebugSelection, createDebugSnapshot } from './debug-scenes.mjs?v=9';
+import { DEBUG_SCENES, normalizeDebugSelection, createDebugSnapshot } from './debug-scenes.mjs?v=10';
 
 export function installDebug(context) {
   document.body.classList.add('debug-enabled');
