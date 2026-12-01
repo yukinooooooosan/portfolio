@@ -274,7 +274,7 @@ const stage = (() => {
       total += step.points;
       time -= duration;
     }
-    return { value: total, note: hand.failed ? 'トリプル宣言失敗' : 'TOTAL', done: true };
+    return { value: total, note: hand.failed ? 'トリプル宣言失敗' : hand.ranked ? '宣言成立 · 役順で判定' : 'TOTAL', done: true };
   }
 
   function showdown({ id, displayName, portrait, subtitle, hands, quote = '' }) {
@@ -327,7 +327,7 @@ const stage = (() => {
           });
           heading.textContent = hand.combo;
         });
-        status.textContent = '出目 ＋ 役ボーナス';
+        status.textContent = hands.some(hand => hand.ranked) ? 'トリプル成立 · 役順で判定' : '出目 ＋ 役ボーナス';
         play('land');
       }
       function update(elapsed) {
@@ -336,10 +336,10 @@ const stage = (() => {
           const progress = scoreProgress(hand, elapsed);
           number.textContent = progress.value;
           score.setAttribute('aria-label', `${progress.value}点`);
-          score.dataset.finish = progress.value === 42 ? 'jackpot' : progress.value >= 30 ? 'gilded' : progress.value >= 20 ? 'gold' : 'ivory';
+          score.dataset.finish = hand.ranked === 6 ? 'jackpot' : hand.ranked ? 'gilded' : progress.value >= 20 ? 'gold' : 'ivory';
           note.textContent = progress.note;
           row.dataset.failed = String(progress.done && hand.failed);
-          meter.style.width = `${progress.value / 42 * 100}%`;
+          meter.style.width = `${hand.ranked ? 100 : progress.value / 21 * 100}%`;
           beats.push(progress.note);
         });
         const beat = beats.join('/');
@@ -353,7 +353,7 @@ const stage = (() => {
         reveal();
         update(Infinity);
         panel.dataset.step = 'total';
-        status.textContent = '得点確定';
+        status.textContent = hands.some(hand => hand.ranked) ? '役順確定' : '得点確定';
         overlay.removeEventListener('click', finish);
         document.removeEventListener('keydown', shortcut);
         // Keep the same frame visible while the game settles, until cue() replaces

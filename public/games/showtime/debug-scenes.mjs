@@ -12,7 +12,7 @@ export const DEBUG_SCENES = [
   { id: 'showdown-loss', group: 'スプラッシュ演出', label: 'SHOWDOWN・敗北' },
   { id: 'showdown-draw', group: 'スプラッシュ演出', label: 'SHOWDOWN・同点' },
   { id: 'showdown-bluff', group: 'スプラッシュ演出', label: 'SHOWDOWN・宣言失敗', hint: '得点が高くても、嘘の宣言が失敗すると敗北する例です。' },
-  { id: 'showdown-pin', group: 'スプラッシュ演出', label: 'SHOWDOWN・ピンゾロ42点', hint: '出目3点、SHOW +2、ピンゾロ宣言 +37を順番に加算します。' },
+  { id: 'showdown-pin', group: 'スプラッシュ演出', label: 'SHOWDOWN・ピンゾロ成立', hint: '成功したピンゾロが通常得点を超える場面です。' },
   { id: 'danger-low', group: '相棒の会話', label: '劣勢・手持ち残り３枚', hint: '追い込まれたときの相棒のセリフを確認できます。' },
   { id: 'danger-call', group: '相棒の会話', label: '劣勢・コールで全額', hint: '残り３枚で、相手の４枚ベットに応じる場面です。' },
   { id: 'danger-streak', group: '相棒の会話', label: '劣勢・３連敗中', hint: '連敗中の作戦会議や励ましを確認できます。' },
@@ -20,7 +20,7 @@ export const DEBUG_SCENES = [
   { id: 'hand-pair', group: '相棒の会話', label: '自分の手・ペア', hint: '２・５・２のペアを見た相棒の反応です。' },
   { id: 'hand-stairs', group: '相棒の会話', label: '自分の手・連番', hint: '６・４・５の連番を見た相棒の反応です。' },
   { id: 'hand-triple', group: '相棒の会話', label: '自分の手・トリプル', hint: '４・４・４。宣言前のトリプルです。' },
-  { id: 'hand-pin', group: '相棒の会話', label: '自分の手・ピンゾロ', hint: '１・１・１。宣言成功時は特別なボーナスが付きます。' },
+  { id: 'hand-pin', group: '相棒の会話', label: '自分の手・ピンゾロ', hint: '１・１・１。宣言成功時は最上位の役になります。' },
   { id: 'hand-none', group: '相棒の会話', label: '自分の手・役なし', hint: '１・３・６。合計10点で役がない手です。' },
   { id: 'hand-reroll', group: '相棒の会話', label: '自分の手・振り直し後の連番', hint: '無料で振り直し、出目と連番の加点で19点になった場面です。' },
   { id: 'round-win', group: 'ラウンド決着・衣装', label: 'ラウンド勝利' },
@@ -182,6 +182,8 @@ export function createDebugSnapshot(input, context) {
       break;
     case 'claim':
     case 'bluff':
+      rival.showIndex = 1;
+      rival.pendingClaim = true;
       game.phase = 'claim';
       you.hand = scene === 'claim' ? [4, 4, 4] : [4, 4, 2];
       you.showIndex = 1;
@@ -251,7 +253,7 @@ export function createDebugSnapshot(input, context) {
       rival.line = profile.soul.offer[0];
       break;
     case 'soul-choose': prepareSoul('choose'); break;
-    case 'soul-show': prepareSoul('show'); break;
+    case 'soul-show': prepareSoul('show'); rival.showIndex = 1; rival.line = profile.soul.show[0]; break;
     case 'soul-win': prepareSoul('soul-result', 'win'); break;
     case 'soul-loss': prepareSoul('soul-result', 'loss'); break;
     case 'soul-draw': prepareSoul('soul-result', 'tie'); break;

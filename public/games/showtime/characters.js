@@ -40,6 +40,8 @@ const characters = (() => {
     claim: ['三つとも同じ目です。'], check: ['チェック。'], bet2: ['２枚、賭けます。'],
     bet4: ['４枚で勝負。'], raise: ['レイズします。'], allin: ['残り全部です。'],
     call: ['コール。'], fold: ['降ります。'], foldWin: ['では、チップをいただきます。'],
+    exposeTrue: ['三つ揃っていました。'], exposeBluff: ['最後の目はこちら。ブラフでした。'],
+    bothClaim: ['お互い宣言しましたね。次はベットです。'],
     win: ['この局は私の勝ちですね。'], tie: ['引き分けですね。'], loss: ['今回は負けました。'],
     bluff: ['読まれましたか。'], champion: ['最後までありがとうございました。'],
     faceRaise: ['上げてきましたね。'], remember: ['その賭け方、覚えていますよ。'],
@@ -48,7 +50,7 @@ const characters = (() => {
   const soul = {
     offer: ['最後に、魂を賭けてもう一局。'], playing: ['さあ、振りましょう。'],
     again: ['もう一投です。'], show: ['この目を公開します。'], reroll: ['振り直します。'],
-    playerReroll: ['振り直した目を見せてください。'], inviteClaim: voices.inviteClaim,
+    playerReroll: ['振り直した目を見せてください。'],
     tie: voices.tie, tieAgain: ['まだ決まりませんね。'], defeat: voices.loss,
     spent: ['これで、本当に決着ですね。'], champion: voices.champion
   };
