@@ -65,7 +65,7 @@
 
       <section id="round-guide" class="guide-section" aria-labelledby="round-title">
         <h2 id="round-title">1回戦の流れ</h2>
-        <p class="flow-intro">こはくとすずの会話を読みながら、選択肢をたどってみましょう。</p>
+        <p class="flow-intro">こはく・すず・りつの会話を読みながら、選択肢をたどってみましょう。</p>
         <div class="rule-flow" data-rule-flow>
           <nav class="flow-chart" aria-label="対戦のフローチャート">
             <a class="flow-node" data-flow-link href="#flow-roll">ダイスを振って1個公開</a>
@@ -78,6 +78,8 @@
               <a class="flow-node" data-flow-link href="#flow-hide">伏せた<br>まま</a>
             </div>
             <div class="flow-merge" aria-hidden="true"></div>
+            <a class="flow-node" data-flow-link href="#flow-claim">同時宣言</a>
+            <span class="flow-arrow" aria-hidden="true"></span>
             <a class="flow-node" data-flow-link href="#flow-bet">ベット</a>
             <div class="flow-split" aria-hidden="true"></div>
             <div class="flow-branches flow-branches-two" aria-label="決着の分岐">
@@ -90,10 +92,10 @@
               <h3 id="flow-title-roll" tabindex="-1">ダイスを振って1個公開</h3>
               <div class="flow-dialogue">
                 <div class="flow-line seat-kohaku">
-                  <p class="flow-bubble"><strong>こはく</strong>じゃ、あたしの出目は3・3・5。まずは3を見せるわ。残りの2個は内緒ね。</p>
+                  <p class="flow-bubble"><strong>こはく</strong>じゃ、あたしの出目は3・3・5。まずは3を選ぶわ。そっちも決めた？　せーので開けるわよ。残りの2個は内緒ね。</p>
                 </div>
                 <div class="flow-line seat-suzu">
-                  <p class="flow-bubble"><strong>すず</strong>こちらに見えるのは、その3だけです。自分の出目を全部確認してから、見せる1個を選んでください。</p>
+                  <p class="flow-bubble"><strong>すず</strong>最初の1個は同時公開です。次は親から。第1回戦の親はあなたで、以後は勝敗にかかわらず毎回交代します。</p>
                 </div>
               </div>
               <div class="flow-next">
@@ -104,10 +106,10 @@
               <h3 id="flow-title-show" tabindex="-1">SHOW TIMEで何を見せる？</h3>
               <div class="flow-dialogue">
                 <div class="flow-line seat-kohaku">
-                  <p class="flow-bubble"><strong>こはく</strong>もう1個見せて攻める？　それとも、あたしに読ませないつもり？</p>
+                  <p class="flow-bubble"><strong>こはく</strong>親から先に手の内を見せるのよ。もう1個見せて攻める？　それとも、あたしに読ませないつもり？</p>
                 </div>
                 <div class="flow-line seat-suzu">
-                  <p class="flow-bubble"><strong>すず</strong>そのまま見せれば＋2点です。伏せた目を1個、無料で振り直して公開する手もありますよ。もちろん、2個目は伏せたままでも進めます。</p>
+                  <p class="flow-bubble"><strong>すず</strong>子は親の選択を見てから決めます。そのまま見せれば＋2点です。伏せた目を1個、無料で振り直して公開する手もありますよ。もちろん、2個目は伏せたままでも進めます。</p>
                 </div>
               </div>
               <div class="flow-next">
@@ -123,14 +125,14 @@
                   <p class="flow-bubble"><strong>こはく</strong>3をもう1個。さあ、最後の1個も3だって宣言したら、あんたは信じる？</p>
                 </div>
                 <div class="flow-line seat-suzu">
-                  <p class="flow-bubble"><strong>すず</strong>公開した2個が同じ目なら、トリプル宣言ができます。通常戦では宣言で2枚ベット。こはくさん、最後が5なら、手を開いたときに宣言失敗ですよ。</p>
+                  <p class="flow-bubble"><strong>すず</strong>公開した2個が同じ目なら、トリプル宣言ができます。二人のSHOWが済んだら、返事は同時に公開します。宣言料は通常2枚。こはくさん、最後が5なら、手を開いたときに宣言失敗ですよ。</p>
                 </div>
                 <div class="flow-line seat-kohaku">
                   <p class="flow-bubble"><strong>こはく</strong>そこまで見透かされてた？　じゃあ、今回は＋2点だけもらっておくわ。</p>
                 </div>
               </div>
               <div class="flow-next">
-                <a class="primary-button" href="#flow-bet">ベットへ <span aria-hidden="true">→</span></a>
+                <a class="primary-button" href="#flow-claim">同時宣言へ <span aria-hidden="true">→</span></a>
               </div>
             </article>
             <article id="flow-reroll" class="flow-scene" data-flow-scene aria-labelledby="flow-title-reroll">
@@ -144,7 +146,7 @@
                 </div>
               </div>
               <div class="flow-next">
-                <a class="primary-button" href="#flow-bet">ベットへ <span aria-hidden="true">→</span></a>
+                <a class="primary-button" href="#flow-claim">同時宣言へ <span aria-hidden="true">→</span></a>
               </div>
             </article>
             <article id="flow-hide" class="flow-scene" data-flow-scene aria-labelledby="flow-title-hide">
@@ -158,17 +160,26 @@
                 </div>
               </div>
               <div class="flow-next">
-                <a class="primary-button" href="#flow-bet">ベットへ <span aria-hidden="true">→</span></a>
+                <a class="primary-button" href="#flow-claim">同時宣言へ <span aria-hidden="true">→</span></a>
               </div>
+            </article>
+            <article id="flow-claim" class="flow-scene" data-flow-scene aria-labelledby="flow-title-claim">
+              <h3 id="flow-title-claim" tabindex="-1">宣言するか、同時に明かす</h3>
+              <div class="flow-dialogue">
+                <div class="flow-line seat-kohaku"><p class="flow-bubble"><strong>こはく</strong>あたしは３が二つ。最後も３だと言ったら、あんたはどうする？</p></div>
+                <div class="flow-line seat-blond-dealer"><p class="flow-bubble"><strong>りつ</strong>俺の返事は決めた。せーの……トリプル。二人ともなら同額だ。子からチェックか上乗せ、だろ？</p></div>
+                <div class="flow-line seat-suzu"><p class="flow-bubble"><strong>すず</strong>片方だけが宣言したら、相手がコール・レイズ・フォールドを選びます。どちらも宣言しなければ、子から普通のベットです。</p></div>
+              </div>
+              <div class="flow-next"><a class="primary-button" href="#flow-bet">ベットへ <span aria-hidden="true">→</span></a></div>
             </article>
             <article id="flow-bet" class="flow-scene" data-flow-scene aria-labelledby="flow-title-bet">
               <h3 id="flow-title-bet" tabindex="-1">チップを賭ける</h3>
               <div class="flow-dialogue">
                 <div class="flow-line seat-kohaku">
-                  <p class="flow-bubble"><strong>こはく</strong>あたしは4枚。さあ、ついてくる？</p>
+                  <p class="flow-bubble"><strong>こはく</strong>二人とも宣言した？　じゃ、同額ね。子のあたしからもう2枚上乗せ。さあ、ついてくる？</p>
                 </div>
                 <div class="flow-line seat-suzu">
-                  <p class="flow-bubble"><strong>すず</strong>コールなら差額を出して続行。レイズならさらに上乗せです。まだ賭けがなければチェックで回せますし、相手が賭けてきたら降りることもできます。</p>
+                  <p class="flow-bubble"><strong>すず</strong>コールなら差額を出して続行。レイズならさらに上乗せです。同額なら子からチェックか上乗せです。片方だけ宣言したときは相手がお返事を。相手が賭けてきたら降りることもできます。</p>
                 </div>
               </div>
               <div class="flow-next">
@@ -183,7 +194,7 @@
                   <p class="flow-bubble"><strong>こはく</strong>じゃ、開けるわよ。たとえば3・3・5なら、ペアで＋2点ね。</p>
                 </div>
                 <div class="flow-line seat-suzu">
-                  <p class="flow-bubble"><strong>すず</strong>その出目なら13点。2個目をそのまま公開していれば、SHOWの＋2で15点です。振り直して公開した場合は、SHOW加点はありません。得点の高い方がポットを取り、同点なら折半です。片方だけトリプル宣言に失敗したときは、その人は配分から外れます。</p>
+                  <p class="flow-bubble"><strong>すず</strong>その出目なら13点。2個目をそのまま公開していれば、SHOWの＋2で15点です。振り直して公開した場合は、SHOW加点はありません。宣言成功の手があれば役順を優先。通常得点で争うときは高い方が勝ち、同点なら折半です。片方だけトリプル宣言に失敗したときは、その人は配分から外れます。</p>
                 </div>
               </div>
               <div class="flow-next">
@@ -195,10 +206,10 @@
               <h3 id="flow-title-fold" tabindex="-1">フォールドで決着</h3>
               <div class="flow-dialogue">
                 <div class="flow-line seat-kohaku">
-                  <p class="flow-bubble"><strong>こはく</strong>ここで降りるなら、あたしの勝ちね。隠した目は、このまま内緒。</p>
+                  <p class="flow-bubble"><strong>こはく</strong>ここで降りるなら、あたしの勝ちね。言ったとおりかどうか、チップをもらったら見せてあげる。</p>
                 </div>
                 <div class="flow-line seat-suzu">
-                  <p class="flow-bubble"><strong>すず</strong>フォールドすると、出していたチップはポットに残ります。伏せた目を開かず、残った相手がポットを取ります。</p>
+                  <p class="flow-bubble"><strong>すず</strong>フォールドすると、出していたチップはポットに残ります。残った相手がポットを取り、勝者が宣言していた場合だけ、その手を公開します。ブラフでも勝ちは覆りません。</p>
                 </div>
               </div>
               <div class="flow-next">
@@ -215,16 +226,16 @@
         <div class="guide-score">
           <div class="guide-score-copy">
             <p>ダイス3個の合計に、当てはまる加点を足します。3個が同じ目でも、トリプルを宣言しなければ出目の合計とSHOW分だけです。</p>
-            <p class="guide-example"><small>3・3・3でSHOWとトリプル宣言に成功</small><span>3 ＋ 3 ＋ 3 ＋ 2 ＋ 16</span><strong>＝ 27点</strong></p>
+            <p class="guide-example"><small>宣言に成功したトリプルの強さ</small><span>強い順　1 → 2 → 3 → 4 → 5 → 6</span><strong>同じ目なら折半</strong></p>
           </div>
           <table class="guide-score-table">
-            <thead><tr><th scope="col">条件</th><th scope="col">加点</th></tr></thead>
+            <thead><tr><th scope="col">条件</th><th scope="col">判定</th></tr></thead>
             <tbody>
               <tr><th scope="row">ペア <small>2個だけ同じ目</small></th><td>+2</td></tr>
               <tr><th scope="row">連番 <small>3個が連続した目</small></th><td>+4</td></tr>
               <tr><th scope="row">SHOW <small>2個目をそのまま公開</small></th><td>+2</td></tr>
-              <tr><th scope="row">トリプル宣言成功</th><td>+16</td></tr>
-              <tr><th scope="row">ピンゾロ宣言成功 <small>1・1・1</small></th><td>+37</td></tr>
+              <tr><th scope="row">トリプル宣言成功</th><td>通常得点より上</td></tr>
+              <tr><th scope="row">ピンゾロ宣言成功 <small>1・1・1</small></th><td>最強</td></tr>
             </tbody>
           </table>
         </div>
@@ -234,28 +245,29 @@
         <h2 id="detail-title">詳しいルール</h2>
         <div class="guide-details">
           <details class="rule-group" open><summary>公開とSHOW TIME</summary><ul class="rules-list">
-            <li><strong>３個振って、１個を公開。</strong>自分だけが３個を見て、見せる１個を選びます。</li>
-            <li><strong>SHOW TIME。</strong>もう１個をそのまま公開すると得点＋２。公開した２個が同じ目なら、残りも同じ目だと「トリプル宣言」できます。宣言は嘘でも構いません。</li>
+            <li><strong>３個振って、１個を公開。</strong>自分だけが３個を見て１個を選び、双方同時に公開します。初回はあなたが親。以後１回戦ごとに親子を交代します。</li>
+            <li><strong>SHOW TIME。</strong>親から行動し、子はその結果を見て決めます。もう１個をそのまま公開すると得点＋２。公開した２個が同じ目なら、残りも同じ目だと「トリプル宣言」できます。宣言は嘘でも構いません。</li>
             <li><strong>通常戦のリロール。</strong>各自１回戦に１回、選んだ伏せ目１個を無料で振り直せます。出た目はすぐ公開され、SHOWの＋２点は付きません。公開した２個が同じ目なら、トリプル宣言できます。</li>
-            <li><strong>MAX。</strong>相手の公開済みの出目から届く最大点です。トリプル宣言中は宣言成功時の最大点を示します。</li>
+            <li><strong>MAX。</strong>相手の公開済みの出目から届く最大点です。宣言を受けたら、成立時の役を表示します。</li>
           </ul></details>
           <details class="rule-group"><summary>ベットとチップ</summary><ul class="rules-list">
             <li><strong>卓の延長料。</strong>5回戦ごとに、次の回戦へ進むときだけ、あなたが店に2ドルを払います（チップ1枚＝1ドル）。開始時の手持ちが2枚なら1ドル、1枚なら免除です。その後、双方が通常の参加料をポットに出します。</li>
-            <li><strong>２枚か４枚でベット。</strong>チェックで回すこともできます。トリプル宣言は２枚を自動でベット。足りなければ残りすべてを出します。</li>
+            <li><strong>２枚か４枚でベット。</strong>チェックで回すこともできます。双方のSHOW後に同時宣言。宣言した側は２枚を出し、降りても戻りません。どちらかが残り１枚なら宣言額は１枚。参加料ですでに０枚なら追加０枚で宣言だけ行い、手を開きます。</li>
+            <li><strong>誰から賭ける？</strong>片方だけ宣言したら相手がコール・レイズ・フォールド。双方宣言、または双方宣言なしなら子からチェックか上乗せ。双方チェックで決着です。オールインへの上乗せはできません。</li>
             <li><strong>コール、レイズ、フォールド。</strong>コールは差額を出して続行。レイズは差額に、直前の有効な上げ幅（最低２枚）を上乗せします。降りると、出したチップは場に残ります。</li>
             <li><strong>対戦ゲージ。</strong>左があなたの手元、中央のグレーが場に出ているチップ、右が相手の手元です。精算すると、場のチップが手元に移ります。</li>
             <li><strong>オールイン。</strong>手持ちのすべてでベットできます。相手の額に届かなくても、残りのチップすべてでコールできます。２人が同じ額まで出した分を争い、余った分は持ち主に戻ります。</li>
           </ul></details>
           <details class="rule-group"><summary>勝敗と精算</summary><ul class="rules-list">
-            <li><strong>決着。</strong>出目と役の得点が高い方が、場のチップを取ります。相手が降りれば手を伏せたまま勝利。先にベットを選ぶ順番は毎回交代します。</li>
+            <li><strong>決着。</strong>成功した宣言は通常得点に優先。同じ目の宣言成功同士ならSHOW加点にかかわらず折半です。片方だけ嘘ならその側の負け、両方嘘なら通常得点で決めます。フォールド時は精算後に宣言していた勝者だけが手を公開します。</li>
             <li><strong>チップを奪い切った方が勝ち。</strong>２人とも20枚で開始。参加料は第１回戦の１枚から、１枚ずつ上がって５枚で止まります。足りなければ残りすべてで参加し、精算後にどちらかが０枚ならバーストです。相手がバーストした局に衣装を買うと、相手に手持ちが戻って対戦が続きます。</li>
           </ul></details>
           <details class="rule-group"><summary>衣装の買取と決着の一枚絵</summary><ul class="rules-list">
             <li><strong>バーストした相手から１着10ドルで買取。</strong>精算後、相手の手持ちが０枚になったときだけ選べます。１回目は上着、２回目はブラウス。買うには、次の局用の１枚を含む11枚が必要です。</li>
             <li><strong>勝利を確定するか、もう一局か。</strong>買わずに席を立てば、そこで勝利。買えば、相手は代金の10枚で復帰します。買い取った衣装と表情の変化は対戦終了まで続きます。</li>
             <li><strong>３回目のバーストで完全勝利。</strong>「グラスを差し出す」とお酌エンド。「全額で勝負する」を選ぶと、あなたの全チップと相手の魂を賭けた最後の対戦へ進みます。</li>
-            <li><strong>魂戦のリロールも双方無料。</strong>各自、1投につき1回だけ、SHOW TIMEで選んだ伏せ目1個を振り直せます。出た目は即公開され、SHOWの＋2点は付きません。出目と役・宣言で判定し、追加ベットや参加料・延長料はありません。</li>
-            <li><strong>引き分けは同じ賭けでもう一投。</strong>全チップを場に残し、双方が新しい手と無料リロール1回を得ます。勝てば相手が力尽きる「最後の一枚」、負ければ相手が全チップを得て逆転勝利です。</li>
+            <li><strong>魂戦はいつも相手が親。</strong>最初は同時公開。相手→あなたの順に２個目を必ず公開します。そのままなら＋２点、無料で振り直せば加点なし。最後の目は同時に開き、本物のトリプルは自動成立。宣言の操作・ベット・フォールドはありません。</li>
+            <li><strong>引き分けは同じ賭けでもう一投。</strong>全チップを場に残し、再戦も相手が親です。双方が新しい手と無料リロール1回を得ます。勝てば相手ごとの魂戦エンディング、負ければ相手が全チップを得て逆転勝利です。</li>
           </ul></details>
           <p class="fine-print">同点はポットを分配します。トリプル宣言が嘘だった人は配分の対象から外れます。２人とも宣言が失敗した場合は、得点で判定します。チップはゲーム内だけで使い、金銭のやり取りはありません。</p>
         </div>

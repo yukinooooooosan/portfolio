@@ -15,14 +15,14 @@ const companionGuide = (() => {
       'おっ、連番っす。今は{yourScore}点、この並びを崩すかはよく考えるっす。'
     ],
     hand_triple: [
-      '旦那、トリプルっす！ 二個目も見せて宣言すれば＋16点、顔に出しすぎないっすよ。',
-      '三つ揃ってるっす……！ でも、役のボーナスは宣言してからっすよ。',
+      '旦那、トリプルっす！ 二個目も見せて宣言すれば通常の手に勝てる、顔に出しすぎないっすよ。',
+      '三つ揃ってるっす……！ でも、役順が効くのは宣言してからっすよ。',
       'へへっ、本物のトリプルっす。{rivalName}に見せる顔、ちょっと抑えるっす。宣言も忘れずに。'
     ],
     hand_pin: [
-      'ピンゾロっす！ 全部1でも弱気にならないで、宣言成功で＋37点っすよ。',
+      'ピンゾロっす！ 全部1でも弱気にならないで、宣言成功で役順トップっすよ。',
       '旦那、1・1・1っす！ 二個目を見せて宣言するまで、大事に隠すっす。',
-      'ピンゾロっす……自分までニヤけてきたっす。特別な＋37点は宣言してからっすよ。'
+      'ピンゾロっす……自分までニヤけてきたっす。宣言が通れば、あとは同じピンゾロと引き分けるだけっす。'
     ],
     hand_none: [
       '今回は役なしっす。合計は{yourScore}点、まだ出目の大きさで勝負できるっす。',
@@ -38,11 +38,11 @@ const companionGuide = (() => {
       '振り直した手が連番っすねぇ。きれいに並んで、こっちまでいい顔になるっす。'
     ],
     reroll_triple: [
-      '振り直してトリプルっす！ 旦那、ここから宣言して＋16点を取りにいくっす。',
+      '振り直してトリプルっす！ 旦那、ここから宣言すれば普通の手はまくれるっす。',
       '三つ揃ったっす……！ 自分まで声が出たっす。トリプルの宣言、忘れないでほしいっす。'
     ],
     reroll_pin: [
-      '振り直してピンゾロっす！ 宣言成功で＋37点、これは顔に出ちゃうっすよ。',
+      '振り直してピンゾロっす！ 宣言成功で役順トップ、これは顔に出ちゃうっすよ。',
       '1・1・1になったっす！ 旦那、ニヤけるのは一緒に宣言してからっす。'
     ],
     reroll_none: [
@@ -108,7 +108,7 @@ const companionGuide = (() => {
     ],
     bluffWin: [
       'へへっ、信じたっすね。旦那も悪いお人で。',
-      '三つ目は秘密のままっす。いやぁ、二人で悪いことした気分っすね。'
+      '旦那、三つ目をどうぞ。チップもらった後にネタばらしって、いい顔しちゃうっすねぇ。'
     ],
     rivalCaught: [
       '{rivalName}も嘘ついてたっすねぇ。三つ目を開けるまでは分からないもんっす。',
@@ -117,8 +117,12 @@ const companionGuide = (() => {
     draw: ['引き分けっすか。気が合うのか、意地の張り合いなのか。', 'おあいこっすね。いいところで決着を焦らすっすねぇ。'],
     rivalAllin: ['{rivalName}、残り全部出したっす。まだ空っぽにしたことにはならないっすよ。', '向こうも財布ごと勝負っすね。ニヤけるのは結果を見てからっす。'],
     bankrupt: ['{rivalName}、もうチップないっす。分からせちゃいましたねぇ。', 'へへっ、すっからかんっす。さっきまでの威勢、どこ行ったんすか。'],
+    parentShow: ['旦那が親っす。こっちの二個目を見たあとで、向こうが振り直せるっすよ。','見せて誘うか、伏せて焦らすか。へへっ、今日は旦那からっす。'],
+    childShow: ['あちらはもう決めたっす。旦那、今の二点で足りそうっすか？','向こうの指はもうダイスから離れたっす。さ、こっちはどう出るっすか。'],
+    bothClaim: ['二人とも言ったぁ！　今は同額っす。子からチェックか上乗せっすよ。','揃ってるって二人とも真顔っすねぇ。手を開く前に、もうひと芝居できますぜ。'],
+    rivalBluffWin: ['……最後の一個、違ったっす。旦那、次にあの顔したら覚えておきましょ。','うわ、今ので降ろされたっすか。自分までまんまと乗せられたっす。'],
     soulOffer: ['勝ちはもう手に入ってるっす。もう一勝負なら全額っすよ。旦那、どうするっすか。', '魂まで出してきたっすか……。受けるなら、こっちも全チップっす。'],
-    soulPlay: ['今度は追加のベットなしっす。無料の振り直しは一投に一回、使いどころを考えるっす。', '魂を賭けたって、ダイスはダイスっす。公開と振り直し、落ち着いて選ぶっす。'],
+    soulPlay: ['魂を出したほうが先っす。旦那は向こうの二個目を見て、最後の一投を決めるっす。', '魂戦でハッタリはきかねぇっす。最後に三つ並べば、そいつは本物っすよ。'],
     soulWin: ['やったっす……！ 旦那、自分、さっきまで傘の裏まで震えてたっす。', '最後の勝負もいただきっす。今だけは、素直にすごいって言わせてほしいっす。'],
     soulLoss: ['全部持っていかれたっすね……。大口叩いた自分も、隣で反省するっす。', '逆転されちゃったっすか……。旦那、こういう時こそ自分は逃げないっす。'],
     soulDraw: ['まだ決まらないっすか。全額は卓に残るっす。もう一投、付き合うっすよ。', 'また同じ賭けでもう一投っす。自分の心臓が先に負けそうっす。'],
@@ -135,6 +139,8 @@ const companionGuide = (() => {
   const rivalNames = { 'blond-dealer': 'りつさん', kohaku: 'あの女', suzu: 'あの女' };
   const opponents = {
     'blond-dealer': {
+      parentShow: [...common.parentShow, 'りつさん、指を止めて旦那の手待ちっす。あの男女を釣るなら、何をちらっと見せます？'],
+      childShow: [...common.childShow, 'りつさんの二個目はもう決まりっす。さらしのほうを二度見してた？　……自分もっす。'],
       choose: ['金のダイスのほうはお守りっす。読むなら卓の上に出た目っすよ。','りつさん、客席に座ったのにチップの数え方が店員のままっす。'],
       show: ['二点を取ると、りつさんにも一個ぶん情報が渡るっす。どっちが得っすかね。'],
       claim: ['本物っすね。安い賭けならあの人、覗きに来ますよ。'],
@@ -155,9 +161,11 @@ const companionGuide = (() => {
       idle: ['閉店ベルは鳴ったのに、りつさんが鍵を置かないっす。いい夜っすねぇ。','あんなきれいに積まれたら、チップの山、逆に崩したくなるっす。']
     },
     kohaku: {
+      parentShow: [...common.parentShow, '赤髪女、身を乗り出してるっす。旦那がどの目を出すか、よっぽど気になるんすねぇ。'],
+      childShow: [...common.childShow, 'こはくの返事は卓の上っす。今の顔も込みで、どこまで信じます？'],
       choose: ['赤髪女は勢いで押してくるっす。見せる目で、どんな手に見せるか考えるっす。', '威勢はいいっすねぇ。手まで強いとは限らないっすよ。'],
       show: ['二個目をそのまま見せれば＋2点っす。赤髪女にどこまで読ませるか、考えるっす。', 'あの女には隠すか見せるか、悩ませてやりたいっすね。振り直して強い目を狙う手もあるっす。'],
-      claim: ['揃ってるなら宣言が切り札っす。赤髪女、付き合ってくるかもしれないっすよ。', '本物のトリプルっすね。宣言のボーナス、取りにいきたいっす。'],
+      claim: ['揃ってるなら宣言が切り札っす。赤髪女、付き合ってくるかもしれないっすよ。', '本物のトリプルっすね。宣言して役順で勝負したいっす。'],
       bluff: ['赤髪女は強気に付き合う方っす。嘘を開かれたら宣言失敗、忘れずに。', 'ハッタリっすか。あの女、簡単には引かないっすよ。悪い相談ほど慎重にっす。'],
       bet: ['赤髪女の勢いに、余計なチップまで付き合う必要はないっすよ。', 'こっちの手が強いなら取りたいっすね。煽られた分まで払うのはナシっす。'],
       raised: ['また上げてきたっすねぇ。赤髪女は強気多め、手元と払う枚数で考えるっす。', 'あの余裕、崩したいっすねぇ。まずはコールの額を確認するっす。'],
@@ -169,9 +177,11 @@ const companionGuide = (() => {
       idle: ['赤髪女、態度も胸もでかいっすねぇ。こっちも気持ちだけは強気でいくっす。', 'あの女の余裕顔、崩してやりたいっすね。旦那も同じ顔してるっすよ。']
     },
     suzu: {
+      parentShow: [...common.parentShow, '青髪女、旦那が振るまで手を動かさないっす。二点取るか、焦らすかっすね。'],
+      childShow: [...common.childShow, 'すずが指を離したっす。もうあの目は変わらないっすよ。旦那の番っす。'],
       choose: ['青髪女は慎重っす。何を見せるかで、向こうの判断も変わるっすよ。', '涼しい顔してるっすね。見せる一個で、考え込ませてやるっす。'],
       show: ['そのまま公開で＋2点、ただし情報も渡すっす。青髪女に何を読ませたいっすか？', 'あの女は手元を見てるっす。確実な＋2点を取るか、振り直して役を狙うかっすね。'],
-      claim: ['本物のトリプルっすね。慎重な青髪女に、宣言をどう受け取らせるかっす。', '揃ってるっす。宣言のボーナスも、相手が降りる可能性もあるっすよ。'],
+      claim: ['本物のトリプルっすね。慎重な青髪女に、宣言をどう受け取らせるかっす。', '揃ってるっす。宣言すれば普通の手より上っす。降ろせたら最後の目も披露っす。'],
       bluff: ['慎重な青髪女なら降りることもあるっす。でも嘘を開かれたら宣言失敗っすよ。', '悪い相談っすねぇ。すずは宣言を警戒するけど、必ず降りるわけじゃないっす。'],
       bet: ['青髪女は払う額を気にするっす。手の強さと賭け方、セットで考えるっす。', '慎重な相手っす。大きく出れば降りることもあるけど、必ずじゃないっすよ。'],
       raised: ['慎重な青髪女が上げてきたっす。公開目と残り枚数、見直すっすよ。', 'すずが付き合ってくるっすね。こっちの見栄で上乗せするのは待つっす。'],
@@ -195,7 +205,7 @@ const companionGuide = (() => {
       // Selection/viewport changes must not reroll dialogue. Actual betting events may.
       const key = JSON.stringify([round, c.phase, c.ending, c.outfit, c.purchase, c.outcome,
         c.youChips, c.rivalChips, c.toCall, c.bet, c.yourTurn, c.rivalAction,
-        c.youClaim, c.rivalClaim, c.yourTriple, c.knownBluff, c.lossStreak, c.winStreak,
+        c.youParent, c.bluffWin, c.winningBluff, c.youClaim, c.rivalClaim, c.yourTriple, c.knownBluff, c.lossStreak, c.winStreak,
         c.yourCombo, c.yourHandKey, c.yourRerolled, c.yourScore, c.soul, c.soulVerdict]);
       if (cache.has(key)) return cache.get(key);
       const rival = opponents[c.character] ?? {};
@@ -212,24 +222,23 @@ const companionGuide = (() => {
       else if (c.phase === 'gameover' && c.ending === 'offer') { event = 'soulOffer'; kind = 'event'; }
       else if (c.soul) {
         event = c.soulVerdict === 'win' ? 'soulWin' : c.soulVerdict === 'loss' ? 'soulLoss'
-          : c.soulVerdict === 'tie' ? 'soulDraw' : c.phase === 'claim' ? (c.yourTriple ? 'claim' : 'bluff') : 'soulPlay';
-        // Soul throws have no folding: declarations must not suggest bluffing someone out.
-        if (c.phase === 'claim' && (!c.yourTriple || !handEvent)) return remember({ id: 'soul-rule', kind, text: fallback });
+          : c.soulVerdict === 'tie' ? 'soulDraw' : 'soulPlay';
         kind = c.soulVerdict ? 'result' : 'advice';
-        if (!c.soulVerdict && handEvent) { event = handEvent; kind = 'hand'; }
       } else if (['result', 'gameover', 'reveal'].includes(c.phase)) {
         kind = 'result';
-        event = c.outcome === 'loss' && c.youChips === 0 ? 'bust'
+        event = c.winningBluff ? 'rivalBluffWin' : c.bluffWin ? 'bluffWin' : c.outcome === 'loss' && c.youChips === 0 ? 'bust'
           : c.ending === 'toast' ? 'toast' : c.outcome === 'draw' ? 'draw'
           : c.playerBluff ? 'caught' : c.outcome === 'loss' && c.youChips <= 5 ? 'dangerLoss'
           : c.outcome === 'loss' && c.lossStreak >= 2 ? 'losing' : c.outcome === 'loss' ? 'loss'
-          : c.rivalChips === 0 ? 'bankrupt' : c.bluffWin ? 'bluffWin'
+          : c.rivalChips === 0 ? 'bankrupt'
           : c.rivalBluff ? 'rivalCaught' : c.winStreak >= 2 ? 'streakWin' : 'win';
       } else if (c.youChips === 0) { event = 'allinWaiting'; kind = 'danger'; }
       else if (c.yourTurn && c.toCall >= c.youChips && c.toCall > 0) { event = 'allinCall'; kind = 'danger'; }
       else if (c.youChips <= 3) { event = 'critical'; kind = 'danger'; }
       else if (c.youChips <= 6 || (c.youChips <= 10 && c.youChips * 3 <= c.rivalChips)) { event = 'low'; kind = 'danger'; }
       else if (c.lossStreak >= 2) { event = 'losing'; kind = 'danger'; }
+      else if (c.phase === 'show') event = c.youParent ? 'parentShow' : 'childShow';
+      else if (c.phase === 'bet' && c.yourTurn && c.youClaim && c.rivalClaim && !c.toCall) event = 'bothClaim';
       else if (c.phase === 'bet' && c.youClaim && c.knownBluff) event = 'repeatBluff';
       else if (c.rivalChips === 0) event = 'rivalAllin';
       else if (c.rivalClaim) event = 'claimed';

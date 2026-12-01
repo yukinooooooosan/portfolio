@@ -1,65 +1,8 @@
 // Ritsu watches the price of staying in. Hidden dice are enumerated, never read from the other seat.
 const ritsu = (() => {
-  function possibleOpponents({ faces, opponentClaim, rerolled, lastClaim, score }) {
-    const outcomes = [];
-    const trial = [...faces];
-    function count() {
-      if (trial.length < 3) {
-        for (let face = 1; face <= 6; face++) {
-          trial.push(face);
-          count();
-          trial.pop();
-        }
-        return;
-      }
-      const opponent = score({ hand: trial, showIndex: faces.length === 2 ? 1 : null, claim: opponentClaim, rerolled });
-      // A previously exposed bluff weakens the signal from a triple declaration.
-      const weight = opponentClaim && opponent.isTriple ? (lastClaim === 'bluff' ? 2 : 6) : 1;
-      outcomes.push({ value: opponent.value, lie: Boolean(opponentClaim && !opponent.isTriple), weight });
-    }
-    count();
-    return outcomes;
-  }
-
-  // Two points for a win and one for a draw, weighted by the public declaration.
-  function showdownPoints(hand, lie, outcomes) {
-    let total = 0;
-    for (const opponent of outcomes) {
-      const difference = lie === opponent.lie ? hand.value - opponent.value : lie ? -1 : 1;
-      if (difference > 0) total += 2 * opponent.weight;
-      else if (difference === 0) total += opponent.weight;
-    }
-    return total;
-  }
-
-  function soulReroll({ hand, publicIndex, ...table }) {
-    const outcomes = possibleOpponents(table);
-    function points(dice, rerolled) {
-      // Ritsu shows a second die and declares every real triple in a soul match.
-      const scored = table.score({ hand: dice, showIndex: (publicIndex + 1) % 3, rerolled, claim: true });
-      return showdownPoints(scored, false, outcomes);
-    }
-    let best = 6 * points(hand, false);
-    let choice = null;
-    for (const index of hand.keys()) {
-      if (index === publicIndex) continue;
-      const trial = [...hand];
-      let sum = 0;
-      for (let face = 1; face <= 6; face++) {
-        trial[index] = face;
-        sum += points(trial, true);
-      }
-      if (sum > best) {
-        best = sum;
-        choice = index;
-      }
-    }
-    return choice;
-  }
-
-  function betAction({ hand, claim, raisedOwnOpen, pot, chips, options, random, ...table }) {
-    const outcomes = possibleOpponents(table);
-    const equity = showdownPoints(hand, Boolean(claim && !hand.isTriple), outcomes)
+  function betAction({ hand, raisedOwnOpen, pot, chips, options, random, ...table }) {
+    const outcomes = duelRules.possibleOpponents(table);
+    const equity = duelRules.showdownPoints(hand, outcomes)
       / (2 * outcomes.reduce((sum, opponent) => sum + opponent.weight, 0));
     const coin = random();
     if (options.call !== undefined) {
@@ -77,6 +20,7 @@ const ritsu = (() => {
       return 'call';
     }
     if (options.allin && equity > .92 && coin < .15) return 'allin';
+    if (options.raise && (equity > .60 || coin < .16)) return 'raise';
     if (options.bet4 && equity > .76 && coin < .75) return 'bet4';
     if (options.bet2 && (equity > .48 || (equity < .24 && coin < .16))) return 'bet2';
     return 'check';
@@ -85,13 +29,13 @@ const ritsu = (() => {
   const voices = {
     lobby: ['あと一卓だけ。今夜は俺も、こっちの席。', 'チップは二十枚ずつ。数えていいよ、俺も数えるから。', 'その椅子、座り心地はどう？　いつも向こうからしか見てなくて。'],
     greet: ['ひとつ、表へ。……あ、進行は俺の仕事じゃなかった。', '一個目をどうぞ。俺はもう決めた。', 'さっきの一局、まだ指に残ってる。次いこうか。'],
-    inviteShow: ['もうひとつ見せたら二点。さて、おいくらの情報かな。', 'そのまま？　振り直す？　待つのは得意だよ。', 'その指が離れたら、二個目を見るよ。'],
-    inviteClaim: ['二つ並んだね。三つ目のこと、あなたの口から聞きたい。', '宣言には二枚。黙っておくなら、ここは無料。', '卓の向こうにいた頃は、ここで口を挟めなかったんだ。言う？'],
+    inviteShow: ['親はそっち。先に値札を見せてくれ。俺が買うかはそのあとだ。', '先にどうぞ。俺の二個目、まだ指の下だ。'],
+    inviteClaim: ['俺の返事は決めた。そっちも決めたら、せーので開けようぜ。', '二つ並んだな。三つ目の話は同時にしよう。'],
     extension: ['閉店のベルだ。……鍵は俺が持ってる。あと少しだけ。', '延長する気？　じゃあ入口の札、裏返したままにしとこ。'],
     show: ['これを見せて二点。ちょうどいい取引。', 'はい、二個目。最後の一個は眺めても透けないよ。', '二点は拾うよ。小銭を笑うと店長に怒られる。'],
     reroll: ['このひとつ、働きが悪い。交代。', '振り直し。今の音のほうが好き。', '一回ぶん、ここで使う。次の目は一緒に見よ。'],
     hide: ['続きは有料。', '一個で十分でしょ。安売りは閉店前だけ。', 'もう少し、このまま迷ってて。'],
-    claim: ['三つとも同じ。俺の声、いつもと違う？', 'トリプル、二枚添えて。確認は手を開いてからね。', '宣言するよ。金のダイスを見るの、やめたほうがいいかも。'],
+    claim: ['三つとも同じ。俺の声、いつもと違う？', 'トリプルだ。伝票と照らすのは、最後にしよう。', '宣言するよ。金のダイスを見るの、やめたほうがいいかも。'],
     check: ['チェック。無料なら景色を見たい。', '俺は待つ。先に値段をつけて。', '指で卓を二回。これ、客席でやってみたかった。'],
     bet2: ['二枚。……乗るか？', 'お試しで二枚。お返事は？', 'この音、好きなんだ。二枚重ねると少し高い。'],
     bet4: ['四枚置くぜ。そっちの返事が聞きたい。', '四枚でどう？　ここからは俺も見物料を取るよ。', '少し高くしようか。四枚。'],
@@ -100,9 +44,12 @@ const ritsu = (() => {
     call: ['その値段なら、見る。', '同額。ここで帰るのは少し惜しい。', 'はい、ぴったり。お釣りはいらないね。'],
     callRaisedOpen: ['高ぇな。……けど、誘ったのは俺だ。コール。', '……ここは降りれねぇな。ああ、乗った。', 'いい返事だ。俺も乗る。開けようぜ。', '俺も男だ。自分で吹っかけといて、いまさら席は立てねぇよ。コール。'],
     fold: ['うまい値段をつけるな。ここは降りるよ。', 'それを見るなら、次の局を買う。降り。', 'チップはどうぞ。俺の最後の目はお蔵入り。'],
+    exposeTrue: ['こいつで三つだ。チップ、確かにもらったぜ。', 'いい降り方だ。ほら、最後の一個も見てけよ。'],
+    exposeBluff: ['三つ目？　違う目だよ。……勝った側が見せる約束だろ。', '乗ってこられたら俺が困ってた。ほら、これが伝票の裏。'],
+    bothClaim: ['二枚ずつ並んだな。俺はまだ席を立っちゃいないぜ。', '二人とも言い切ったな。開ける前に、もうひと勝負か？'],
     foldWin: ['お買い上げなし、ね。中身は秘密。', 'そこまで？　じゃ、卓を片づけるよ。', '見せないまま勝つと、少しだけ口が軽くなる。……内緒。'],
     win: ['俺の取り分。数える指が早いのは職業病。', 'あ、勝った。客席で聞くとチップの音が違う。', 'こっちに寄せて。今日は店の売上にしないから。'],
-    tie: ['一枚ずつ戻そう。ここは手が勝手に動く。', '同じ点。割り勘って言うと、急に食事みたい。', 'きれいに半分。端数で揉めなくてよかった。'],
+    tie: ['一枚ずつ戻そう。ここは手が勝手に動く。', '引き分け。割り勘って言うと、急に食事みたい。', 'きれいに半分。端数で揉めなくてよかった。'],
     loss: ['……読み違えた。最後のそれ、いい目だね。', '……参った。きっちりそっちの取り分だ。', 'いい手だ。ほら、端の一枚も持ってけよ。'],
     lossAfterRaisedCall: ['……参った。いいレイズだった。', 'あそこで上げたの、効いたぜ。ほら、勝ったやつが取れよ。'],
     bluff: ['あーあ。さっき指が止まったの、見てた？', '嘘でした。伝票には正直に書いておく。', '数は誤魔化せても、間までは無理か。'],
@@ -129,10 +76,9 @@ const ritsu = (() => {
     offer: ['そのチップ全部と、俺が毎晩握ってたこのダイス。……その先も含めて、一投。', '帳簿はもう閉じた。今から賭けるのは俺の魂。付き合って。','ディーラーの口上、ここから先は習ってない。俺と、最後の一局を。'],
     playing: ['客席に座った理由、やっとわかった。振ろう。','指が止まったの、見えてるよね。もう隠さない。','ベルは鳴った。次はダイスの音だけ聞きたい。'],
     again: ['同じ席、同じ賭け。今度は息を吐いてから。','まだ帰してくれないんだ。……うれしい。','置いたものはそのまま。手だけ貸して、もう一投。'],
-    show: ['ひとつ見せるね。さっきより近くでどうぞ。','ここまで来て、もう目は逸らせないね。','次の一個はどっちが先に見るかな。'],
+    show: ['誘ったのは俺だ。こっちの二つを見てから決めてくれ。', '俺はこれで行く。最後の一個は、一緒に開けようぜ。'],
     reroll: ['この目、返す。最後に自分で選びたい。','一度きり。指、震えてるな。','離した。……あなたも見てて。'],
     playerReroll: ['あなたが選び直した目だ。うん、覚えた。','今の音、二人にしか聞こえなかったね。','それで行く？　じゃ、俺の番。'],
-    inviteClaim: ['二つは見えた。最後の一つ、あなたの声で聞かせて。','降りる席はもうないよ。それでも宣言する？','言い切るなら、俺の目を見て。'],
     tie: ['同じ。……二人そろって、ずいぶん頑固。','俺の魂、まだ卓の真ん中だね。','今の一投、忘れられそうにない。'],
     tieAgain: ['決まるまで何回でも。鍵は俺が持ってる。','そのまま。次こそ、このダイスを受け取って。','夜が明けたって、最後の一投は最後の一投。'],
     defeat: ['俺の負けだ。手、出してくれ。こいつは俺から渡したい。','初めてだよ。これを手放したいって思えたの。','手、出して。約束はちゃんと自分で渡す。'],
@@ -168,5 +114,5 @@ const ritsu = (() => {
       portraits[`${outfit}/${mood}`] = { face: pose.face, motion };
     }
   }
-  return { voices, wardrobe, soul, portraits, betAction, soulReroll, spentTitle: '金のダイス' };
+  return { voices, wardrobe, soul, portraits, betAction, spentTitle: '金のダイス' };
 })();
