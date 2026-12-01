@@ -76,6 +76,7 @@ a.subtle-button:focus-visible { outline: 3px solid #ffdc8d; outline-offset: 3px;
   transform-origin: left center;
   animation: dialogue-wait var(--fill-duration) linear var(--wait-delay) both;
 }
+[data-action="continue-dialogue"].wait-complete::before { animation: none; transform: scaleX(1); }
 @keyframes dialogue-wait { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) {
   [data-action="continue-dialogue"]::before {
