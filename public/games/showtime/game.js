@@ -59,8 +59,12 @@
   }
 
   function speak(p, action) {
-    const lines = action === 'loss' && p.showdownQuote
+    let lines = action === 'loss' && p.showdownQuote
       ? p.voices.lossAfterRaisedCall ?? p.voices.loss : p.voices[action];
+    // Use the public stacks before antes so paying a bet cannot change her tone mid-round.
+    if (!game.soul && p.openingChips - players[0].openingChips >= 6) {
+      lines = p.voices[action + 'Ahead'] ?? lines;
+    }
     p.line = pickLine(lines, p.line);
     p.bubbleSide = Math.random() < .5 ? 'left' : 'right';
     p.bubbleRow = ['top', 'middle', 'bottom'][Math.floor(Math.random() * 3)];
