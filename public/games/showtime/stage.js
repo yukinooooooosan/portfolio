@@ -242,14 +242,13 @@ const stage = (() => {
     clearOverlay();
   }
 
-  async function reroll(face, subtitle, quote = '', resultQuote = '') {
+  async function reroll(face, subtitle) {
     play('roll');
     overlay.dataset.kind = 'reroll';
     overlay.innerHTML = `<div class="fx-panel rolling-panel">
       <span class="fx-kicker">${subtitle}</span><strong class="fx-title">RE-ROLL</strong>
       <div class="roll-tray">${cube(face)}</div>
       <p class="fx-roll-result" role="status"></p>
-      <q class="speech-bubble fx-quote" ${quote ? '' : 'hidden'}>${quote}</q>
       <button class="cutin-skip" type="button" hidden>次へ ›</button></div>`;
     overlay.hidden = false;
     overlay.removeAttribute('aria-hidden');
@@ -257,13 +256,8 @@ const stage = (() => {
       overlay.querySelector('.roll-tray').classList.add('still-dice');
     } else await animateDice([face]);
     overlay.querySelector('.fx-roll-result').textContent = `${face}の目を公開`;
-    if (resultQuote) {
-      const bubble = overlay.querySelector('q');
-      bubble.textContent = resultQuote;
-      bubble.hidden = false;
-    }
     overlay.querySelector('.cutin-skip').hidden = false;
-    await phaseHold(resultQuote || quote ? readingTime(resultQuote || quote) : 1100);
+    await phaseHold(1100);
     clearOverlay();
   }
 
@@ -290,7 +284,7 @@ const stage = (() => {
     return { value: total, note: hand.failed ? 'トリプル宣言失敗' : hand.ranked ? '宣言成立 · 役順で判定' : 'TOTAL', done: true };
   }
 
-  function showdown({ id, displayName, portrait, subtitle, hands, quote = '' }) {
+  function showdown({ id, displayName, portrait, subtitle, hands }) {
     overlay.dataset.kind = 'showdown';
     overlay.innerHTML = `<section class="verdict-panel showdown-panel seat-${id}" data-step="ready" aria-labelledby="showdown-title">
       <header class="verdict-banner" style="${verdictPortrait.sceneStyle?.(portrait) || ''}">
@@ -301,7 +295,6 @@ const stage = (() => {
           <p class="showdown-status" role="status">伏せた手を、オープン。</p>
           <button type="button" class="cutin-skip" aria-label="手の公開演出をスキップ">スキップ ›</button>
         </div>
-        ${quote ? `<q class="speech-bubble verdict-quote">${quote}</q>` : ''}
       </header>
       <div class="verdict-hands">${hands.map(hand => `<div class="verdict-hand" data-seat="${hand.seat}">
         <div class="verdict-hand-heading"><h3 lang="en">READY</h3><span class="verdict-seat">${hand.name}</span></div>
@@ -401,7 +394,7 @@ const stage = (() => {
     });
   }
 
-  async function cue({ kind, title, subtitle, phase, portrait = '', displayName = '', quote = '', details = '', duration = 700, verdict }) {
+  async function cue({ kind, title, subtitle, phase, portrait = '', displayName = '', details = '', duration = 700, verdict }) {
     play(kind);
     if (verdict) {
       overlay.dataset.kind = 'verdict';
@@ -415,7 +408,6 @@ const stage = (() => {
             ${verdict.bust ? `<p class="verdict-bust" lang="en">BUST OUT · ${verdict.bust}</p>` : ''}
             <button type="button" class="cutin-skip" aria-label="決着演出をスキップ" aria-describedby="verdict-title">スキップ ›</button>
           </div>
-          <q class="speech-bubble verdict-quote">${quote}</q>
         </header>
         <div class="verdict-hands">${details}</div></section>`;
       overlay.hidden = false;
@@ -429,12 +421,11 @@ const stage = (() => {
       ${portrait ? `${verdictPortrait.image(portrait, '', 'fx-portrait')}<span class="cutin-name" lang="en">${displayName}</span>` : ''}
       <div class="fx-copy">
         <span class="fx-kicker">${subtitle}</span><strong class="fx-title">${title}</strong>
-        ${quote ? `<q class="speech-bubble fx-quote">${quote}</q>` : ''}
       </div>
       ${details}
       <button class="cutin-skip" type="button">次へ ›</button></div>`;
     overlay.hidden = false;
-    await phaseHold(quote ? Math.max(duration, readingTime(quote)) : duration);
+    await phaseHold(duration);
     clearOverlay();
   }
 
