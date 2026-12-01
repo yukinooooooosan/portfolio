@@ -36,6 +36,7 @@
   const roll = () => 1 + Math.floor(rand() * 6);
   const expressions = {
     claim: 'challenge', bothClaim: 'challenge', exposeTrue: 2, exposeBluff: 'challenge', bet4: 'challenge', raise: 'challenge', faceRaise: 'challenge',
+    reroll: 'resolve', rerollAgainstPair: 'challenge', rerollPair: 2, rerollHigh: 2, rerollLow: 1,
     fooledByBluff: 'embarrassed', sawTrueClaim: 0, remember: 'remember', allin: 'resolve', bluff: 'embarrassed', pale: 'pale',
     despair: 'despair', comeback: 'comeback', win: 2, foldWin: 2, champion: 2, loss: 1, fold: 1
   };
@@ -139,6 +140,8 @@
     const ownScore = handScore(you);
     const ownCombo = ownScore.isTriple && you.hand[0] === 1 ? 'pin'
       : Object.keys(combos).find(key => combos[key] === ownScore.combo);
+    const ownFirst = you.hand[you.publicIndex];
+    const chase = game.phase === 'show' && !you.rerolled && ownCombo === 'pair' && you.hand.filter(v => v === ownFirst).length === 2;
     const result = game.lastResult;
     const resolved = ['reveal', 'result', 'soul-result', 'gameover'].includes(game.phase);
     const outcome = game.soul?.verdict === 'tie' ? 'draw' : game.soul?.verdict
@@ -155,6 +158,9 @@
     // Deliberately exclude the rival's hand, score, mood and private decision data.
     return {
       session: game.session, character: rival.id, round: game.round, phase: game.phase,
+      rivalFaces: publicFaces(rival), rivalRerolled: rival.rerolled,
+      chase: chase ? { discard: you.hand.find(v => v !== ownFirst), target: rankName(ownFirst),
+        keep: handScore({ ...you, showIndex: (you.publicIndex + 1) % 3 }).value } : null,
       youParent: parentSeat() === 0, winningBluff: Boolean(result?.exposed && result.exposed !== you && !handScore(result.exposed).isTriple),
       ending: game.ending, outfit: rival.outfit, purchase: Boolean(result?.purchase),
       youChips: you.chips, rivalChips: rival.chips, bet: game.bet,
@@ -199,7 +205,7 @@
     }
     const declared = shown && claimVisible(p);
     const { max } = possibleScores(faces, declared, p.rerolled);
-    const beforeShow = !shown && ['show', 'claim', 'reply'].includes(game.phase);
+    const beforeShow = !shown && !p.showReport && ['show', 'reply'].includes(game.phase);
     const note = beforeShow ? ' · SHOW前' : '';
     return `<div class="public-score"><small>${subtotal}${note}</small>
       <dl class="strength-stats">
@@ -349,6 +355,7 @@
     p.showIndex = null;
     p.rerolled = false;
     p.rerollLine = null;
+    p.showReport = null;
     p.claim = false;
     p.pendingClaim = false;
     p.folded = false;
@@ -409,33 +416,50 @@
     if (!cpuFirst) speak(rival, 'inviteShow');
     render();
     await stage.cue({ phase: phaseCard('show'), kind: 'show', title: 'SHOW TIME',
-      subtitle: `最初の目を同時公開。親の${cpuFirst ? rival.name : 'あなた'}から２個目を選ぶ。`,
-      displayName: rival.displayName, portrait: battleArt(rival), duration: 1000 });
-    if (cpuFirst) await cpuShow();
+      subtitle: `あなたは「${players[0].hand[game.selected]}」、${rival.name}は「${rival.hand[rival.publicIndex]}」。親の${cpuFirst ? rival.name : 'あなた'}から。`,
+      displayName: rival.displayName, portrait: battleArt(rival), duration: 2300 });
+    if (cpuFirst) await cpuShow(chooseAiReroll(rival));
+    openPlayerShow();
+  }
+
+  function openPlayerShow() {
     game.phase = 'show';
     game.busy = false;
     render();
     focusPhase();
   }
 
-  async function cpuShow() {
+  async function cpuShow(index) {
     const rival = players[1];
     game.phase = 'reply';
-    render();
-    const index = chooseAiReroll(rival);
-    if (index !== null) await rerollShow(rival, index);
-    else {
-      chooseAiShow(rival);
-      if (game.soul && rival.showIndex === null) rival.showIndex = (rival.publicIndex + 1) % 3;
+    const [first, second] = publicFaces(players[0]);
+    const facesPair = first != null && first === second;
+
+    if (index !== null) {
+      if (game.soul) rival.line = pickLine(rival.soul.reroll, rival.line);
+      else {
+        speak(rival, facesPair ? 'rerollAgainstPair' : 'reroll');
+        rival.line = rival.line.replace('{face}', String(first));
+      }
+      render();
+      await stage.cue({ kind: 'show', title: '振り直す', subtitle: `${rival.name}の手番 · SHOW TIME`,
+        displayName: rival.displayName, portrait: battleArt(rival), quote: rival.line });
+      await rerollShow(rival, index);
+      return;
     }
-    const action = rival.rerolled ? 'reroll' : rival.showIndex !== null ? 'show' : 'hide';
-    if (game.soul) {
-      if (!rival.rerolled) rival.line = pickLine(rival.soul.show, rival.line);
-    } else speak(rival, action);
+    chooseAiShow(rival);
+    if (game.soul && rival.showIndex === null) rival.showIndex = (rival.publicIndex + 1) % 3;
+    const hide = rival.showIndex === null;
+    if (game.soul) rival.line = pickLine(rival.soul.show, rival.line);
+    else {
+      speak(rival, hide ? 'hide' : facesPair ? 'showAgainstPair' : 'show');
+      rival.line = rival.line.replace('{face}', String(first));
+    }
+    rival.showReport = hide ? `${rival.name}は２個目を伏せた`
+      : `${rival.name}は「${rival.hand[rival.showIndex]}」をそのまま公開（＋2点）`;
     render();
-    if (!rival.rerolled) await stage.cue({ kind: 'show', title: action === 'hide' ? 'HIDE' : 'SHOW ＋2',
-      subtitle: action === 'hide' ? rival.name + 'は２個目を伏せた' : rival.name + 'の２個目は「' + rival.hand[rival.showIndex] + '」',
-      displayName: rival.displayName, portrait: battleArt(rival), quote: rival.line, duration: 760 });
+    await stage.cue({ kind: 'show', title: hide ? 'HIDE' : 'SHOW ＋2', subtitle: rival.showReport,
+      displayName: rival.displayName, portrait: battleArt(rival), quote: rival.line });
   }
 
   async function confirmShow(reroll = false, hide = false) {
@@ -447,7 +471,7 @@
     game.busy = true;
     if (reroll) await rerollShow(you, index);
     else if (!hide) { you.showIndex = index; stage.play('show'); }
-    if (parentSeat() === 0) await cpuShow();
+    if (parentSeat() === 0) await cpuShow(chooseAiReroll(rival));
     if (game.soul) {
       for (const seat of players) seat.claim = handScore(seat).isTriple;
       await resolveSoul();
@@ -469,11 +493,20 @@
     p.rerolled = true;
     p.hand[index] = roll();
     const rival = players[1];
-    if (game.soul) {
-      rival.line = pickLine(rival.soul[p.human ? 'playerReroll' : 'reroll'], rival.line);
+    const face = p.hand[index];
+    if (!p.human) {
+      const action = face === p.hand[p.publicIndex] ? 'rerollPair'
+        : face >= 5 ? 'rerollHigh' : face <= 2 ? 'rerollLow' : 'rerollOther';
+      speak(rival, action);
+      rival.line = rival.line.replace('{face}', String(face));
+      p.rerollLine = rival.line;
+      p.showReport = `${p.name}は振り直して「${face}」を公開`;
+    } else if (game.soul) {
+      rival.line = pickLine(rival.soul.playerReroll, rival.line);
       p.rerollLine = rival.line;
     }
-    await stage.reroll(p.hand[index], `${p.name}の無料リロール`, game.soul ? rival.line : '');
+    await stage.reroll(face, `${p.name}の無料リロール`, p.human ? p.rerollLine : '', p.human ? '' : rival.line);
+    render();
   }
 
   async function startBetting(declare) {
@@ -484,12 +517,13 @@
     rival.pendingClaim = false;
     const stake = claimStake();
     if (rival.claim) speak(rival, you.claim && players.every(p => p.chips > stake) ? 'bothClaim' : 'claim');
+    else if (you.claim) speak(rival, 'hearClaim');
     const claimers = players.filter(p => p.claim);
     if (claimers.length) {
       await stage.cue({
         kind: 'claim', title: 'TRIPLE CALL',
-        subtitle: `${claimers.map(p => p.name).join('・')} · ${stake ? stake + '枚ベット' : 'オールイン中・追加負担なし'}`,
-        displayName: rival.displayName, portrait: rival.claim ? portraits(rival) : '', quote: rival.claim ? rival.line : ''
+        subtitle: `${claimers.length === 2 ? '二人とも宣言' : claimers[0].name + 'だけが宣言'} · ${stake ? (claimers.length === 2 ? '各' : '') + stake + '枚ベット' : '追加負担なし'}`, duration: 2400,
+        displayName: rival.displayName, portrait: portraits(rival), quote: rival.line
       });
     }
     game.phase = 'bet';
@@ -543,7 +577,7 @@
       const instruction = call ? `続けるには${call}枚コール。` : 'チェックかベットを選ぶ。';
       await stage.cue({
         phase: phaseCard('bet'), kind: 'bet', title: 'ベット',
-        subtitle: `${actor.name}の手番。${instruction}`, duration: 1020
+        subtitle: `${players.every(p => !p.claim) ? '宣言は両者なし。' : ''}${actor.name}の手番。${instruction}`, duration: 2000
       });
       game.busy = false;
     }
@@ -561,7 +595,7 @@
     if (reaction) speak(actor, reaction);
     render();
     const session = game.session;
-    const delay = reaction ? 950 : 400;
+    const delay = reaction ? stage.readingTime(actor.line) : 650;
     setTimeout(() => {
       if (session === game.session && game.phase === 'bet' && !game.busy && players[game.betQueue[0]] === actor) aiBet(actor);
     }, delay + Math.floor(rand() * 300));
@@ -644,14 +678,20 @@
       p.showdownQuote = pickLine(p.voices.callRaisedOpen, p.line);
     }
     p.lastAction = allin ? 'allin' : choice;
-    if (!p.human) speak(p, p.lastAction);
-    if (allin || choice === 'raise') {
+    if (!p.human) {
+      const closes = choice === 'check' && !game.betQueue.length;
+      speak(p, closes ? 'checkBack' : p.lastAction);
+      const names = { check: 'チェック', call: 'コール', fold: 'フォールド', raise: 'レイズ', bet2: 'ベット', bet4: 'ベット' };
+      const label = allin ? (choice === 'call' ? 'オールインでコール' : 'オールイン') : names[choice];
+      const move = amount ? `${p.name}が${amount}枚出した（この局のベット計${p.betPaid}枚）`
+        : choice === 'fold' ? `${p.name}が降りた` : `${p.name}はチップを足さずにチェック`;
+      await stage.cue({ kind: allin ? 'allin' : choice === 'raise' ? 'raise' : 'bet', title: label,
+        subtitle: move, displayName: p.displayName, portrait: portraits(p), quote: p.line });
+    } else if (allin || choice === 'raise') {
       await stage.cue({
         kind: allin ? 'allin' : 'raise', title: allin ? 'ALL IN' : 'RAISE',
         subtitle: `${p.name} · ${allin && !increased ? '残り' : '追加'}${amount}枚`,
-        displayName: p.displayName, portrait: p.human ? '' : portraits(p),
-        quote: !p.human && allin ? p.line : '',
-        duration: !p.human && allin ? 870 : 660
+        duration: 850
       });
     } else if (!amount) stage.play('select');
     game.busy = false;
@@ -772,9 +812,10 @@
     game.lastResult.exposed = exposed;
     const tied = winners.length === 2;
     if (exposed) reactToClaimReveal(rival, exposed);
-    else speak(rival, busted === rival ? 'despair' : busted ? 'champion'
-      : byFold ? (rival.folded ? 'fold' : 'foldWin') : liars.includes(rival) ? 'bluff'
-      : tied ? 'tie' : winners.includes(rival) ? 'win' : 'loss');
+    else if (!byFold || !rival.folded || busted) {
+      speak(rival, busted === rival ? 'despair' : busted ? 'champion' : byFold ? 'foldWin'
+        : liars.includes(rival) ? 'bluff' : tied ? 'tie' : winners.includes(rival) ? 'win' : 'loss');
+    }
     await showVerdict(winners, liars, byFold, busted);
     game.phase = 'result';
     game.busy = false;
@@ -1011,12 +1052,12 @@
   function renderAction() {
     const you = players[0];
     if (game.phase === 'rolling') return '<section class="action-panel"><h2>ダイスを振っています…</h2></section>';
-    if (game.phase === 'choose') return `<section class="action-panel"><h2>公開するダイスを１個選ぶ</h2><p class="choose-hint">残りの２個は相手に見えません。</p><button class="primary-button full-width" data-action="confirm-first" ${game.selected === null ? 'disabled' : ''}>この目を公開する</button></section>`;
+    if (game.phase === 'choose') return `<section class="action-panel"><h2>公開するダイスを１個選ぶ</h2><p class="choose-hint">二人が選び終えたら同時に公開します。</p><button class="primary-button full-width" data-action="confirm-first" ${game.selected === null ? 'disabled' : ''}>この目を公開する</button></section>`;
     if (game.phase === 'show') {
       const selected = game.selectedShow !== null;
       const role = parentSeat() === 0 ? '親のあなたから' : '相手の選択を見て、子のあなたが';
       return `<section class="action-panel"><h2>${role}２個目を選ぶ</h2>
-        <p>そのまま公開で＋２点。${game.soul ? '最後まで揃えば自動でトリプル成立。' : '双方のSHOWが終わったら同時宣言。'}</p>
+        <p>${players[1].showReport ? players[1].showReport + '。' : ''}そのまま公開で＋２点。${game.soul ? '最後まで揃えば自動でトリプル成立。' : '双方のSHOWが終わったら同時宣言。'}</p>
         <div class="button-row">
           ${game.soul ? '' : '<button class="secondary-button" data-action="skip-show">隠したまま進む</button>'}
           <button class="primary-button" data-action="confirm-show" ${selected ? '' : 'disabled'}>SHOWする ＋2</button>
@@ -1033,7 +1074,7 @@
       const preview = handScore(you).isTriple
         ? scoreFormula({ ...you, claim: true }, '宣言した場合')
         : claimStake() === 0 ? '<p>最後の目が違います。追加ベットはなく、このまま手を開きます。</p>' : '<p>３個目は違う目ですが、ブラフで宣言できます。相手が降りれば勝ちです。</p>';
-      return `<section class="action-panel"><h2>トリプルを宣言する？</h2><p>返事は同時に公開します。</p>${preview}
+      return `<section class="action-panel"><h2>トリプルを宣言する？</h2><p>${players[1].showReport ? players[1].showReport + '。' : ''}返事は同時に公開します。</p>${preview}
         <div class="button-row"><button class="secondary-button" data-action="skip-claim">宣言しない</button>
         <button class="primary-button" data-action="make-claim">${claimStake() ? '宣言する · ' + claimStake() + '枚' : '宣言する · 追加０枚'}</button></div></section>`;
     }
@@ -1060,7 +1101,7 @@
           : options.raise ? `コールは追加${toCall}枚。レイズは計${options.raise}枚を追加します。`
           : `コールは追加${toCall}枚。降りると賭けたチップは場に残ります。`;
         return `<section class="action-panel"><h2>${toCall ? `${game.bet}枚まで上がった。` : 'ここで仕掛ける？'}</h2>
-          <p id="bet-hint">${hint}</p><div class="button-row bet-actions" role="group" aria-label="ベットの操作" aria-describedby="bet-hint">${buttons}</div></section>`;
+          <p id="bet-hint">${players[1].lastAction === 'check' ? players[1].name + 'はチェック。' : players[1].lastAction === 'raise' ? players[1].name + 'がレイズ。' : ''}${hint}</p><div class="button-row bet-actions" role="group" aria-label="ベットの操作" aria-describedby="bet-hint">${buttons}</div></section>`;
       }
       return `<section class="action-panel waiting"><h2>${actor?.name ?? '卓'}が考え中<span aria-hidden="true">…</span></h2></section>`;
     }
@@ -1391,7 +1432,7 @@
       case 'rolling': prompt = 'ダイスを振っています'; break;
       case 'choose': prompt = 'あなたの番 · 見せる目を１個選ぶ'; break;
       case 'show': prompt = 'あなたの番 · ２個目を見せる？'; break;
-      case 'claim': prompt = 'あなたの番 · トリプルを宣言する？'; break;
+      case 'claim': prompt = 'トリプル宣言 · 二人の返事を同時公開'; break;
       case 'reply': prompt = `${players[1].name}のSHOW TIME`; break;
       case 'bet': {
         const actor = players[game.betQueue[0]];
@@ -1592,7 +1633,7 @@
   // it automatically; an explicit ?debug=1 also supports shared preview URLs.
   const debugRequested = new URLSearchParams(location.search).get('debug') === '1';
   if (debugRequested || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-    import('./debug.mjs?v=9').then(({ installDebug }) => installDebug({
+    import('./debug.mjs?v=10').then(({ installDebug }) => installDebug({
       rivals,
       restore(snapshot) {
         players.splice(0, players.length, ...snapshot.players);
@@ -1602,6 +1643,8 @@
         focusPhase();
         if (snapshot.action === 'bust') showBustArt();
         if (snapshot.action === 'photo') openPhoto(endingPhotos()[0]);
+        if (snapshot.action === 'cpu-reroll') cpuShow(1).then(openPlayerShow);
+        if (snapshot.action === 'first') confirmFirst();
         if (snapshot.action === 'fold') actBet('fold');
         if (snapshot.action === 'showdown') settle(false);
         if (snapshot.action === 'roll') {

@@ -8,6 +8,7 @@ export const DEBUG_SCENES = [
   { id: 'bet', group: '開始・対戦中', label: 'ベット・チェック', hint: 'あなたの手番で止まります。操作すると対戦が進みます。' },
   { id: 'call', group: '開始・対戦中', label: 'コール・レイズ・フォールド', hint: '相手が４枚ベットした状態です。' },
   { id: 'dice-roll', group: 'スプラッシュ演出', label: 'ROUND → DICE ROLL', hint: 'ラウンド開始とダイスロールの演出を再生します。' },
+  { id: 'cpu-reroll', group: 'スプラッシュ演出', label: '相手が振り直す → 出目への一言', hint: '親の相手が１個振り直したあと、子として通常のプレイを続けられます。' },
   { id: 'fold-player-bluff', group: 'スプラッシュ演出', label: 'あなたのブラフで相手が降りる' },
   { id: 'fold-rival-bluff', group: 'スプラッシュ演出', label: '相手のブラフであなたが降りる' },
   { id: 'showdown-win', group: 'スプラッシュ演出', label: 'SHOWDOWN・勝利', hint: '伏せ目を公開し、得点を加算してから勝利を表示します。' },
@@ -35,6 +36,7 @@ export const DEBUG_SCENES = [
   { id: 'gameover-loss', group: 'ゲームオーバー', label: 'ゲームオーバー・敗北の結果' },
   { id: 'soul-offer', group: '魂戦', label: '完全勝利・魂戦への誘い', outfits: [2] },
   { id: 'soul-choose', group: '魂戦', label: '魂戦・最初のダイスを公開', outfits: [2] },
+  { id: 'soul-reroll', group: '魂戦', label: '親のリロールと出目への一言', outfits: [2] },
   { id: 'soul-show', group: '魂戦', label: '魂戦・SHOW TIME／無料リロール', outfits: [2] },
   { id: 'soul-win', group: '魂戦', label: '魂戦・勝利', outfits: [2] },
   { id: 'soul-loss', group: '魂戦', label: '魂戦・敗北', outfits: [2] },
@@ -136,6 +138,15 @@ export function createDebugSnapshot(input, context) {
     case 'dice-roll':
       you.publicIndex = null;
       action = 'roll';
+      break;
+    case 'cpu-reroll':
+      game.round = 4;
+      game.phase = 'reply';
+      game.busy = true;
+      for (const p of players) { p.contributed = 4; p.chips = 16; }
+      game.pot = 8;
+      rival.hand = [3, 1, 3];
+      action = 'cpu-reroll';
       break;
     case 'fold-player-bluff':
     case 'fold-rival-bluff': {
@@ -263,6 +274,13 @@ export function createDebugSnapshot(input, context) {
       game.finalePage = scene === 'ed-toast' ? 0 : null;
       rival.mood = 'resolve';
       rival.line = profile.soul.offer[0];
+      break;
+    case 'soul-reroll':
+      prepareSoul('choose');
+      rival.hand = [1, 2, 1];
+      you.hand = [5, 2, 3];
+      game.selected = 0;
+      action = 'first';
       break;
     case 'soul-choose': prepareSoul('choose'); break;
     case 'soul-show': prepareSoul('show'); rival.showIndex = 1; rival.line = profile.soul.show[0]; break;

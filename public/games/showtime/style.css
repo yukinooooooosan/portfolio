@@ -534,6 +534,8 @@ a.subtle-button:focus-visible { outline: 3px solid #ffdc8d; outline-offset: 3px;
 @keyframes cut-in { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 
 .rolling-panel { background: radial-gradient(ellipse at 50% 77%,#345d4c,#172b25 68%); }
+.rolling-panel .fx-quote[hidden], .rolling-panel .cutin-skip[hidden] { display: none; }
+.fx-panel .cutin-skip { margin: 12px 0 0 auto; }
 .rolling-panel .fx-title { font-size: clamp(1.8rem, 7vw, 3.65rem); }
 .fx-roll-result {
   min-height: 1.5em;
