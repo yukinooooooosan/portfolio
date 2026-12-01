@@ -205,7 +205,7 @@ const stage = (() => {
   }
 
   function roundSplash(phase, opening) {
-    const { rivalId, name, displayName, outfit, portrait, soulTurn } = opening;
+    const { rivalId, name, displayName, outfit, portrait, soulTurn, parentName } = opening;
     const soul = soulTurn != null;
     const number = soul ? soulTurn : phase.round;
     const heading = soul ? `魂のオールイン 第${number}投` : `ROUND ${number}`;
@@ -215,6 +215,7 @@ const stage = (() => {
       <div class="round-splash-copy">
         <h2 id="round-splash-heading" aria-label="${heading}"><span>${soul ? '魂のオールイン' : 'ROUND'}</span>
           <strong>${number}${soul ? '<small>投目</small>' : ''}</strong></h2>
+        <p class="round-parent">親 · ${parentName}</p>
       </div>
       <button class="cutin-skip" type="button" aria-label="ラウンド演出をスキップ" aria-describedby="round-splash-heading">スキップ ›</button>
     </div>`;
@@ -246,10 +247,10 @@ const stage = (() => {
     play('roll');
     overlay.dataset.kind = 'reroll';
     overlay.innerHTML = `<div class="fx-panel rolling-panel">
-      <span class="fx-kicker">${subtitle}</span><strong class="fx-title">RE-ROLL</strong>
+      <strong class="fx-title">RE-ROLL</strong><span class="fx-kicker">${subtitle}</span>
       <div class="roll-tray">${cube(face)}</div>
       <p class="fx-roll-result" role="status"></p>
-      <button class="cutin-skip" type="button" hidden>次へ ›</button></div>`;
+      <button class="cutin-skip" type="button" hidden>スキップ ›</button></div>`;
     overlay.hidden = false;
     overlay.removeAttribute('aria-hidden');
     if (reducedMotion.matches || typeof Element.prototype.animate !== 'function') {
@@ -340,10 +341,14 @@ const stage = (() => {
         const beats = [];
         rows.forEach(({ hand, row, score, number, note, meter }) => {
           const progress = scoreProgress(hand, elapsed);
-          number.textContent = progress.value;
-          score.setAttribute('aria-label', `${progress.value}点`);
+          number.textContent = hand.ranked ? '成立' : progress.value;
+          if (hand.ranked) {
+            number.classList.add('verdict-ruling');
+            score.querySelector('small').hidden = true;
+          }
+          score.setAttribute('aria-label', hand.ranked ? hand.combo + '成立' : `${progress.value}点`);
           score.dataset.finish = hand.ranked === 6 ? 'jackpot' : hand.ranked ? 'gilded' : progress.value >= 20 ? 'gold' : 'ivory';
-          note.textContent = progress.note;
+          note.textContent = hand.ranked ? '役順で判定' : progress.note;
           row.dataset.failed = String(progress.done && hand.failed);
           meter.style.width = `${hand.ranked ? 100 : progress.value / 21 * 100}%`;
           beats.push(progress.note);
@@ -405,6 +410,7 @@ const stage = (() => {
           <div class="verdict-caption">
             <p class="verdict-round" lang="en">${subtitle}</p>
             <h2 id="verdict-title" lang="en">${title}</h2>
+            <p class="verdict-reason">${verdict.reason}</p>
             ${verdict.bust ? `<p class="verdict-bust" lang="en">BUST OUT · ${verdict.bust}</p>` : ''}
             <button type="button" class="cutin-skip" aria-label="決着演出をスキップ" aria-describedby="verdict-title">スキップ ›</button>
           </div>
@@ -420,10 +426,10 @@ const stage = (() => {
     overlay.innerHTML = phase ? phasePanel(phase, title, subtitle, details, portrait, true, displayName) : `<div class="fx-panel${portrait ? ' fx-with-portrait' : ''}" style="${verdictPortrait.sceneStyle?.(portrait) || ''}">
       ${portrait ? `${verdictPortrait.image(portrait, '', 'fx-portrait')}<span class="cutin-name" lang="en">${displayName}</span>` : ''}
       <div class="fx-copy">
-        <span class="fx-kicker">${subtitle}</span><strong class="fx-title">${title}</strong>
+        <strong class="fx-title">${title}</strong><span class="fx-kicker">${subtitle}</span>
       </div>
       ${details}
-      <button class="cutin-skip" type="button">次へ ›</button></div>`;
+      <button class="cutin-skip" type="button">スキップ ›</button></div>`;
     overlay.hidden = false;
     await phaseHold(duration);
     clearOverlay();

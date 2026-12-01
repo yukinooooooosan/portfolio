@@ -1785,3 +1785,49 @@ body:has(#photo-dialog[open], #bust-dialog[open]) .companion-advice { visibility
   #bust-dialog[open] .bust-art img { animation: bust-arrive .45s ease-out both; }
   @keyframes bust-arrive { from { opacity: .2; } to { opacity: 1; } }
 }
+
+/* Each simultaneous decision has one place per seat, in the same order every round. */
+#scene-fx[data-kind="show"] .phase-panel:has(.splash-seats),
+#scene-fx[data-kind="claim"] .fx-panel {
+  width: min(100%, 580px); padding: clamp(18px, 4vw, 34px);
+  color: #fff4df; text-align: left; border-block: 2px solid #ccaa78;
+  background: radial-gradient(ellipse at top right, #383034, transparent 68%), #211c21;
+}
+#scene-fx[data-kind="claim"] .fx-panel { border-color: #d18b88; background-color: #331e24; }
+#scene-fx[data-kind="claim"] .fx-panel::after { display: none; }
+.phase-panel:has(.splash-seats) .phase-panel-copy { max-width: none; }
+.fx-panel:has(.splash-seats) .fx-title { font-size: clamp(2rem, 8vw, 3.7rem); }
+.fx-title + .fx-kicker { margin: 8px 0 0; line-height: 1.5; letter-spacing: .03em; }
+.splash-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 16px 0 0; gap: 8px; }
+.splash-seat {
+  --edge: var(--seat);
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 9px;
+  padding: 12px 8px; min-width: 0; border-block-start: 2px solid var(--edge);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--edge) 12%, #28232a), #201d23);
+}
+.splash-seat[data-seat="you"] { --edge: #ace0be; }
+.splash-name { color: var(--edge); font-weight: 750; font-size: .94rem; }
+.splash-seat .die { width: 36px; height: 36px; padding: 5px; margin: 0; }
+.claim-faces { display: inline-flex; gap: 4px; }
+.claim-faces .die { width: 26px; height: 26px; padding: 4px; }
+.splash-seat b { flex-basis: 100%; text-align: center; font-size: .9rem; }
+.splash-seat .no-claim { color: #c9bcba; }
+.round-splash-copy { padding: 8px 10px; background: linear-gradient(90deg,#19151cdd, #19151c88); }
+.round-splash .round-parent { margin: 7px 0 0; color: #ffe9bd; font-size: .86rem; }
+.rolling-panel { width: min(100%, 510px); padding-block: clamp(18px, 4vh, 32px); }
+.rolling-panel .roll-tray { margin: 15px 0 3px; padding: 12px; }
+.rolling-panel .cube-slot { --cube-size: clamp(54px, 15vw, 86px); }
+.rolling-panel .fx-roll-result { font-size: 1.18rem; color: #ffebc4; }
+.verdict-banner .verdict-caption { grid-column: 1 / -1; max-width: min(66%, 27em); margin-bottom: 8px; }
+.verdict-caption h2 { max-width: none; }
+.verdict-reason {
+  display: table; margin: 6px 0 0; padding: 4px 7px; border-left: 2px solid var(--verdict-ink);
+  background: #19131ce8; color: #ffedcf; font: 700 clamp(.72rem, 2.4vw, .94rem)/1.45 var(--jp-serif);
+}
+.verdict-score .verdict-ruling { font: 700 clamp(1.05rem, 3.8vw, 1.55rem)/1.2 var(--jp-serif); }
+@media (max-height: 510px) and (orientation: landscape) {
+  .verdict-reason { margin: 3px 0 0; padding-block: 1px; }
+  .verdict-banner .verdict-caption { margin-bottom: 2px; }
+  .rolling-panel { padding-block: 10px; }
+  .rolling-panel .roll-tray { padding: 6px; margin-top: 8px; }
+}
