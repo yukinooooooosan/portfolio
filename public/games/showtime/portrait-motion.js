@@ -81,7 +81,8 @@ const portraitMotion = (() => {
     canvas.hidden = true;
     canvas.dataset.motion = 'loading';
     canvas.dataset.motionKind = 'chest';
-    canvas.dataset.motionSync = entry.character === 'suzu' ? 'linked' : 'paired';
+    const linkedMotion = characters.find(profile => profile.id === entry.character)?.linkedMotion;
+    canvas.dataset.motionSync = linkedMotion ? 'linked' : 'paired';
     img.after(canvas);
     const oldOpacity = img.style.opacity;
     let gl, program, buffer, baseTexture, blinkTexture, eyeImage;
@@ -217,7 +218,7 @@ const portraitMotion = (() => {
         gl.uniform1i(uniforms.portrait, 0); gl.uniform1i(uniforms.closedEyes, 1);
         gl.uniform4fv(uniforms.chestA, entry.motion.chest[0]);
         gl.uniform4fv(uniforms.chestB, entry.motion.chest[1]);
-        gl.uniform1f(uniforms.linkedChest, entry.character === 'suzu' ? 1 : 0);
+        gl.uniform1f(uniforms.linkedChest, linkedMotion ? 1 : 0);
         const blink = entry.motion.blink;
         if (blink && !options.reaction) {
           gl.uniform4fv(uniforms.crop, blink.crop);

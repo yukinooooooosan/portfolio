@@ -1,9 +1,8 @@
 // Coordinates are percentages of the original artwork. Each row covers the three outfits.
 // Each pose records the crop's bottom edge and the two motion anchors (x, y).
 const verdictPortrait = (() => {
-  const soulArt = character => `./art/soul/${character}-soul-allin-v3.webp`;
-  const soulCharacter = src => ['kohaku', 'suzu'].find(character =>
-    src.split(/[?#]/)[0].endsWith(soulArt(character).slice(1)));
+  const soulCharacter = src => characters.find(profile => profile.art.soulBattle &&
+    src.split(/[?#]/)[0].endsWith(profile.art.soulBattle.replace(/^\.\//, '/')));
   const poses = {
     kohaku: {
       '0': [[77, 57, 59, 88, 60], [78, 53, 60, 86, 60], [75, 45, 55, 78, 55]],
@@ -33,7 +32,7 @@ const verdictPortrait = (() => {
 
   function framing(src) {
     const soul = soulCharacter(src);
-    if (soul) return { aspect: 1.5, crop: [0, 0, 100, 100], soul };
+    if (soul) return { aspect: 1.5, crop: [0, 0, 100, 100], soul: soul.id };
     const square = typeof portraitAssets !== 'undefined' && portraitAssets.describe(src);
     if (square) return { aspect: 1, crop: [0, 0, 100, 100], square };
     const file = src.split('/').pop().replace(/\.webp$/, '');
@@ -195,8 +194,8 @@ const verdictPortrait = (() => {
   }
   function sceneStyle(src) {
     const { square, soul } = framing(src);
-    if (soul) return `--scene-background:none;--soul-accent:${soul === 'kohaku' ? '#682a1d' : '#3e2861'}`;
+    if (soul) return `--scene-background:none;--soul-accent:${characters.find(profile => profile.id === soul).soulAccent ?? '#544037'}`;
     return square ? portraitAssets.sceneStyle(square.outfit) : '';
   }
-  return { sequence, motionPatch, framing, image, sceneStyle, soulArt };
+  return { sequence, motionPatch, framing, image, sceneStyle };
 })();

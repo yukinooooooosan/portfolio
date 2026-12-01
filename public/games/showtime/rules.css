@@ -31,7 +31,7 @@
   padding: 8px 11px; font-size: .8rem; font-weight: 700; background: #171214a8;
 }
 .guide-jumps a:hover { border-color: var(--gold); background: #382832; }
-.guide-cast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.5vw, 16px); }
+.guide-cast { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.5vw, 16px); }
 .guide-rival {
   display: grid; align-content: start; min-width: 0; margin: 0; overflow: hidden;
   border-radius: 10px; border: 1px solid color-mix(in srgb, var(--seat) 54%, transparent);

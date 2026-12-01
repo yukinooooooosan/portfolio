@@ -1,5 +1,6 @@
 // Procedural fire for the invitation scene; the character artwork stays intact.
 const palettes = {
+  'blond-dealer': { outer: [25, 79, 59], flame: [78, 198, 147], core: [255, 233, 156] },
   kohaku: { outer: [204, 38, 16], flame: [255, 114, 31], core: [255, 222, 143] },
   suzu: { outer: [86, 30, 173], flame: [173, 85, 255], core: [235, 199, 255] }
 };
