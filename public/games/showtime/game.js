@@ -73,7 +73,9 @@
   function readTableLine(label) {
     const rival = players[1];
     return new Promise(resolve => {
+      let frame;
       function finish() {
+        cancelAnimationFrame(frame);
         clearTimeout(timer);
         document.removeEventListener('keydown', shortcut);
         tableSpeech = null;
@@ -88,7 +90,14 @@
       const muted = gameRoot.dataset.speech === 'off';
       const duration = muted ? 650 : stage.readingTime(rival.line);
       const startedAt = performance.now();
-      const timer = setTimeout(finish, duration);
+      let timer = setTimeout(() => {
+        const button = gameRoot.querySelector('[data-action="continue-dialogue"]');
+        if (!button || document.hidden) { finish(); return; }
+        button.classList.add('wait-complete');
+        // Let a full gauge paint before replacing the button, even after a slow render.
+        frame = requestAnimationFrame(() => { frame = requestAnimationFrame(finish); });
+        timer = setTimeout(finish, 250); // The tab can become hidden between frames.
+      }, duration);
       tableSpeech = { label, finish, duration, startedAt };
       render();
       if (!muted) {
