@@ -1,6 +1,6 @@
 // Fixed, playable starting points. This module does not touch the DOM or roll dice.
 export const DEBUG_SCENES = [
-  { id: 'intro', group: '開始・対戦中', label: 'タイトル・相手選択', hint: 'タイトルでは両方のキャラが表示されます。' },
+  { id: 'intro', group: '開始・対戦中', label: 'タイトル・相手選択', hint: 'タイトルには登録済みの対戦相手が表示されます。' },
   { id: 'choose', group: '開始・対戦中', label: '最初のダイスを公開', hint: '公開する１個を選ぶところから操作できます。' },
   { id: 'show', group: '開始・対戦中', label: 'SHOW TIME', hint: '２個目の公開や振り直しを確認できます。' },
   { id: 'claim', group: '開始・対戦中', label: 'トリプル宣言', hint: '４のゾロ目で、宣言を選ぶ場面です。' },
@@ -38,7 +38,7 @@ export const DEBUG_SCENES = [
   { id: 'soul-loss', group: '魂戦', label: '魂戦・敗北', outfits: [2] },
   { id: 'soul-draw', group: '魂戦', label: '魂戦・引き分け／再勝負', outfits: [2] },
   { id: 'ed-toast', group: 'ED・一枚絵', label: 'ED・お酌「勝者への一杯」', outfits: [2] },
-  { id: 'ed-soul-win', group: 'ED・一枚絵', label: 'ED・魂戦勝利「最後の一枚」', outfits: [2] },
+  { id: 'ed-soul-win', group: 'ED・一枚絵', label: 'ED・魂戦勝利', outfits: [2] },
   { id: 'ed-soul-loss', group: 'ED・一枚絵', label: 'ED・魂戦敗北', outfits: [2] },
   { id: 'ed-bust', group: 'ED・一枚絵', label: '敗北の一枚絵・拡大表示', hint: '選んだ衣装に対応する敗北画像を表示します。' }
 ];
@@ -54,7 +54,7 @@ export function normalizeDebugSelection(input, context) {
 export function createDebugSnapshot(input, context) {
   const selection = normalizeDebugSelection(input, context);
   const { character, outfit, scene } = selection;
-  const { wardrobe, voices, soulLines } = context;
+  const profile = context.rivals.find(item => item.id === character);
   const seat = {
     chips: 17, openingChips: 20, publicIndex: 0, showIndex: null,
     rerolled: false, rerollLine: null, claim: false, folded: false, betPaid: 0, contributed: 3,
@@ -62,9 +62,9 @@ export function createDebugSnapshot(input, context) {
   };
   const you = { ...seat, name: 'あなた', human: true, hand: [6, 5, 4] };
   const rival = {
-    ...context.rivals.find(item => item.id === character), ...seat,
+    ...profile, ...seat,
     human: false, hand: [3, 3, 2], outfit, mood: 0,
-    line: voices[character].greet[0], bubbleSide: 'right', bubbleRow: 'middle'
+    line: profile.voices.greet[0], bubbleSide: 'right', bubbleRow: 'middle'
   };
   const players = [you, rival];
   const game = {
@@ -101,7 +101,7 @@ export function createDebugSnapshot(input, context) {
     });
     const line = busted === rival ? 'despair' : busted === you ? 'champion'
       : outcome === 'tie' ? 'tie' : outcome === 'win' ? 'loss' : 'win';
-    rival.line = voices[character][line][0];
+    rival.line = profile.voices[line][0];
     rival.mood = busted === rival ? 'despair' : outcome === 'loss' ? 2 : outcome === 'win' ? 1 : 0;
   }
 
@@ -114,7 +114,7 @@ export function createDebugSnapshot(input, context) {
     you.openingChips = 40;
     rival.openingChips = 0;
     rival.mood = 'resolve';
-    rival.line = soulLines[character].playing[0];
+    rival.line = profile.soul.playing[0];
     if (phase === 'choose') you.publicIndex = null;
     if (outcome) {
       setHands(outcome);
@@ -123,7 +123,7 @@ export function createDebugSnapshot(input, context) {
       game.lastResult = { byFold: false, liars: [] };
       const winnerNames = outcome === 'tie' ? '引き分け' : outcome === 'win' ? you.name : rival.name;
       game.history = [{ soul: 1, winnerNames, change: outcome === 'loss' ? -40 : 0 }];
-      rival.line = soulLines[character][outcome === 'win' ? 'defeat' : outcome === 'loss' ? 'champion' : 'tie'][0];
+      rival.line = profile.soul[outcome === 'win' ? 'defeat' : outcome === 'loss' ? 'champion' : 'tie'][0];
       rival.mood = outcome === 'win' ? 'despair' : outcome === 'loss' ? 2 : 'resolve';
     }
   }
@@ -185,7 +185,7 @@ export function createDebugSnapshot(input, context) {
       game.phase = 'claim';
       you.hand = scene === 'claim' ? [4, 4, 4] : [4, 4, 2];
       you.showIndex = 1;
-      rival.line = voices[character].inviteClaim[0];
+      rival.line = profile.voices.inviteClaim[0];
       break;
     case 'bet':
     case 'call':
@@ -206,7 +206,7 @@ export function createDebugSnapshot(input, context) {
         rival.betPaid = 4;
         rival.contributed += 4;
         rival.lastAction = 'bet4';
-        rival.line = voices[character].bet4[0];
+        rival.line = profile.voices.bet4[0];
         rival.mood = 'challenge';
       }
       break;
@@ -218,10 +218,10 @@ export function createDebugSnapshot(input, context) {
       finishRound('win', true);
       you.chips -= 10;
       rival.chips += 10;
-      const purchase = { price: 10, garment: wardrobe[character].garments[outfit - 1] };
+      const purchase = { price: 10, garment: profile.wardrobe.garments[outfit - 1] };
       game.lastResult.purchase = purchase;
       Object.assign(game.history[0], { change: you.chips - you.openingChips, purchase });
-      rival.line = wardrobe[character].lines[outfit - 1][0];
+      rival.line = profile.wardrobe.lines[outfit - 1][0];
       rival.mood = 0;
       break;
     }
@@ -233,7 +233,7 @@ export function createDebugSnapshot(input, context) {
       finishRound('win', true);
       game.phase = 'gameover';
       if (outfit === 2) game.ending = 'toast';
-      else { rival.line = voices[character].comeback[0]; rival.mood = 'comeback'; }
+      else { rival.line = profile.voices.comeback[0]; rival.mood = 'comeback'; }
       break;
     case 'gameover-loss':
     case 'ed-bust':
@@ -248,7 +248,7 @@ export function createDebugSnapshot(input, context) {
       game.ending = scene === 'soul-offer' ? 'offer' : 'toast';
       game.finalePage = scene === 'ed-toast' ? 0 : null;
       rival.mood = 'resolve';
-      rival.line = soulLines[character].offer[0];
+      rival.line = profile.soul.offer[0];
       break;
     case 'soul-choose': prepareSoul('choose'); break;
     case 'soul-show': prepareSoul('show'); break;

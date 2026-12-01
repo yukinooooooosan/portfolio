@@ -1,4 +1,4 @@
-import { DEBUG_SCENES, normalizeDebugSelection, createDebugSnapshot } from './debug-scenes.mjs?v=3';
+import { DEBUG_SCENES, normalizeDebugSelection, createDebugSnapshot } from './debug-scenes.mjs?v=7';
 
 export function installDebug(context) {
   document.body.classList.add('debug-enabled');
@@ -81,7 +81,7 @@ export function installDebug(context) {
     const definition = DEBUG_SCENES.find(item => item.id === scene.value);
     const allowed = definition.outfits ?? [0, 1, 2];
     outfit.replaceChildren();
-    context.wardrobe[character.value].looks.forEach((name, index) => {
+    context.rivals.find(rival => rival.id === character.value).wardrobe.looks.forEach((name, index) => {
       const option = new Option(`${index}：${name}`, String(index));
       option.disabled = !allowed.includes(index);
       outfit.add(option);

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#171316">
-  <meta name="description" content="こはくとすずから相手を選ぶ１対１のダイスゲーム。SHOW TIMEとレイズでチップを奪い切ろう。">
+  <meta name="description" content="対戦相手を選んで遊ぶ１対１のダイスゲーム。SHOW TIMEとレイズでチップを奪い切ろう。">
   <title>SHOW TIME DUEL — サイコロの一騎打ち</title>
   <script>
     (() => {
@@ -24,8 +24,8 @@
         window.gtag('config', measurementId);
         window.trackShowtimeStart = function (opponentId, opponentName) {
           try {
-            if (!['kohaku', 'suzu'].includes(opponentId)) return;
-            window.gtag('event', `showtime_${opponentId}_start`, {
+            if (!characters.some(profile => profile.id === opponentId)) return;
+            window.gtag('event', `showtime_${opponentId.replace(/-/g, '_')}_start`, {
               send_to: measurementId,
               opponent_id: opponentId,
               opponent_name: opponentName
@@ -40,16 +40,18 @@
     })();
   </script>
   <link rel="preload" as="image" type="image/webp" href="./art/marquee.webp">
-  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=14">
   <link rel="stylesheet" href="./portrait-layout.css?v=6">
-  <script src="./portrait-assets.js?v=3" defer></script>
-  <script src="./portrait-motion.js?v=3" defer></script>
-  <script src="./verdict-portrait.js?v=8" defer></script>
-  <script src="./battle-portrait.js?v=7" defer></script>
-  <script src="./stage.js?v=8" defer></script>
-  <script src="./companion.js?v=3" defer></script>
   <script src="./character-dialogue.js?v=2" defer></script>
-  <script src="./game.js?v=21" defer></script>
+  <script src="./blond-dealer.js?v=3" defer></script>
+  <script src="./characters.js?v=3" defer></script>
+  <script src="./portrait-assets.js?v=4" defer></script>
+  <script src="./portrait-motion.js?v=4" defer></script>
+  <script src="./verdict-portrait.js?v=9" defer></script>
+  <script src="./battle-portrait.js?v=7" defer></script>
+  <script src="./stage.js?v=9" defer></script>
+  <script src="./companion.js?v=7" defer></script>
+  <script src="./game.js?v=25" defer></script>
 </head>
 <body>
   <div class="game-shell">

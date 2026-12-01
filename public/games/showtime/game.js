@@ -16,9 +16,8 @@
   const photoDialog = document.querySelector('#photo-dialog');
   const companion = companionGuide.create();
   const buybackPrice = 10;
-  const { wardrobe, soul: soulLines, voices } = characterDialogue;
 
-  function soulOfferArt(rival) { return `./art/${rival.id}-soul-offer-v2.webp`; }
+  function soulOfferArt(rival) { return rival.art.soulOffer ?? portraits(rival, 'resolve'); }
 
   function portraits(rival, mood = rival.mood ?? 0) {
     return portraitAssets.get(rival.id, rival.outfit, mood).src;
@@ -30,10 +29,7 @@
   let tableView;
   let tableImport;
   const players = [{ name: 'あなた', human: true }];
-  const rivals = [
-    { name: 'こはく', id: 'kohaku', displayName: 'Kohaku', intro: 'あんた、最後まで座ってられる？', patient: false },
-    { name: 'すず', id: 'suzu', displayName: 'Suzu', intro: 'その目、覚えておきますね。', patient: true }
-  ];
+  const rivals = characters;
   const game = { phase: 'intro', round: 0, pot: 0, bet: 0, minRaise: 2, betQueue: [], selected: null, selectedShow: null, lastResult: null, busy: false, session: 0 };
   const pipPositions = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
@@ -62,7 +58,9 @@
   }
 
   function speak(p, action) {
-    p.line = pickLine(voices[p.id][action], p.line);
+    const lines = action === 'loss' && p.showdownQuote
+      ? p.voices.lossAfterRaisedCall ?? p.voices.loss : p.voices[action];
+    p.line = pickLine(lines, p.line);
     p.bubbleSide = Math.random() < .5 ? 'left' : 'right';
     p.bubbleRow = ['top', 'middle', 'bottom'][Math.floor(Math.random() * 3)];
     p.mood = expressions[action] ?? 0;
@@ -332,6 +330,11 @@
 
   function chooseAiReroll(p) {
     if (!canReroll(p) || handScore(p).isTriple) return null;
+    if (game.soul && p.soulReroll) {
+      const you = players[0];
+      return p.soulReroll({ hand: p.hand, publicIndex: p.publicIndex, faces: publicFaces(you),
+        rerolled: you.rerolled, opponentClaim: you.claim, lastClaim: you.lastClaim, score: handScore });
+    }
     const baseline = handScore({ ...p, showIndex: 0 }).value;
     let bestIndex = null;
     let bestGain = 0;
@@ -382,6 +385,7 @@
     p.folded = false;
     p.betPaid = 0;
     p.lastAction = '';
+    p.showdownQuote = '';
   }
 
   async function startRound() {
@@ -405,7 +409,7 @@
       dealHand(p);
       if (!p.human) {
         speak(p, p.chips === 0 ? 'allin' : game.round === 1 ? 'lobby' : 'greet');
-        if (p.id === 'kohaku' && game.round === extensionInterval) p.line = pickLine(voices.kohaku.extension, p.line);
+        if (p.voices.extension && game.round === extensionInterval) p.line = pickLine(p.voices.extension, p.line);
       }
     });
     render();
@@ -417,7 +421,7 @@
   async function rollOpening() {
     const rival = players[1];
     await stage.roll(players[0].hand, phaseCard('choose'), {
-      rivalId: rival.id, name: rival.name, displayName: rival.displayName, outfit: wardrobe[rival.id].looks[rival.outfit],
+      rivalId: rival.id, name: rival.name, displayName: rival.displayName, outfit: rival.wardrobe.looks[rival.outfit],
       portrait: battleArt(rival),
       soulTurn: game.soul?.turn
     });
@@ -431,7 +435,7 @@
     game.busy = true;
     players[0].publicIndex = game.selected;
     game.phase = 'show';
-    if (game.soul) players[1].line = pickLine(soulLines[players[1].id].show, players[1].line);
+    if (game.soul) players[1].line = pickLine(players[1].soul.show, players[1].line);
     else speak(players[1], 'inviteShow');
     render();
     await stage.cue({
@@ -458,7 +462,7 @@
     if (you.hand[you.publicIndex] === you.hand[you.showIndex]) {
       game.phase = 'claim';
       const rival = players[1];
-      if (game.soul) rival.line = pickLine(soulLines[rival.id].inviteClaim, rival.line);
+      if (game.soul) rival.line = pickLine(rival.soul.inviteClaim, rival.line);
       else speak(rival, 'inviteClaim');
       game.busy = false;
       render();
@@ -473,7 +477,7 @@
     p.hand[index] = roll();
     const rival = players[1];
     if (game.soul) {
-      rival.line = pickLine(soulLines[rival.id][p.human ? 'playerReroll' : 'reroll'], rival.line);
+      rival.line = pickLine(rival.soul[p.human ? 'playerReroll' : 'reroll'], rival.line);
       p.rerollLine = rival.line;
     }
     await stage.reroll(p.hand[index], `${p.name}の無料リロール`, game.soul ? rival.line : '');
@@ -584,13 +588,26 @@
     }, delay + Math.floor(rand() * 300));
   }
 
+  function openedBet(p) {
+    return p.lastAction === 'bet2' || p.lastAction === 'bet4';
+  }
+
   function aiBet(p) {
     const hand = handScore(p);
     const you = players[0];
-    const wary = p.patient;
-    const publicStrength = possibleScores(publicFaces(you), false, you.rerolled).mean;
-    const edge = hand.value - publicStrength;
     const options = actionOptions(p);
+    const faces = publicFaces(you);
+    if (p.betAction) {
+      const unmatched = Math.max(0, game.bet - p.betPaid - p.chips);
+      const choice = p.betAction({ hand, claim: p.claim, faces, rerolled: you.rerolled,
+        opponentClaim: you.claim, lastClaim: you.lastClaim, pot: game.pot - unmatched,
+        chips: p.chips, raisedOwnOpen: openedBet(p), options, score: handScore, random: rand });
+      actBet(choice);
+      return;
+    }
+    const wary = p.patient;
+    const publicStrength = possibleScores(faces, false, you.rerolled).mean;
+    const edge = hand.value - publicStrength;
     let choice;
     if (!game.bet) {
       const chance = Math.max(.13, Math.min(.94, (wary ? .52 : .75) + edge * .073));
@@ -640,6 +657,10 @@
     }
 
     const allin = amount > 0 && p.chips === 0;
+    if (choice === 'call' && p.voices?.callRaisedOpen?.length && openedBet(p)) {
+      // Calling after our own opening bet means the other seat raised it.
+      p.showdownQuote = pickLine(p.voices.callRaisedOpen, p.line);
+    }
     p.lastAction = allin ? 'allin' : choice;
     if (!p.human) speak(p, p.lastAction);
     if (allin || choice === 'raise') {
@@ -684,9 +705,10 @@
     return stage.showdown({
       id: rival.id, displayName: rival.displayName, portrait: game.soul ? battleArt(rival) : portraits(rival, 'resolve'),
       subtitle: game.soul ? `SOUL ALL-IN · ${game.soul.turn}` : `ROUND ${game.round}`,
+      quote: game.soul ? '' : rival.showdownQuote,
       hands: [rival, players[0]].map(p => {
         const score = handScore(p);
-        return { seat: tableSeat(p), name: p.human ? 'YOU' : p.id.toUpperCase(),
+        return { seat: tableSeat(p), name: p.human ? 'YOU' : p.displayName.toUpperCase(),
           dice: p.hand.map((face, index) => ({ face, public: index === p.publicIndex || index === p.showIndex })),
           base: p.hand.reduce((total, face) => total + face, 0), bonuses: score.bonuses,
           combo: score.combo.splash, failed: liars.includes(p) };
@@ -704,7 +726,7 @@
         ? p.hand.map((value, i) => i === p.publicIndex || i === p.showIndex ? value : null)
         : p.hand;
       const dice = faces.map(value => die(value)).join('');
-      const seat = p.human ? 'YOU' : p.id.toUpperCase();
+      const seat = p.human ? 'YOU' : p.displayName.toUpperCase();
       const score = byFold ? null : handScore(p);
       let finish = 'ivory';
       if (score?.value === 42) finish = 'jackpot';
@@ -721,10 +743,10 @@
     }).join('<div class="verdict-vs" lang="en">VS</div>');
     return stage.cue({
       kind: busted ? 'bust' : 'reveal',
-      title: tied ? 'DRAW' : winner.human ? 'YOU WIN' : `${rival.id.toUpperCase()} WINS`,
+      title: tied ? 'DRAW' : winner.human ? 'YOU WIN' : `${rival.displayName.toUpperCase()} WINS`,
       subtitle: game.soul ? `SOUL ALL-IN · ${game.soul.turn}` : `ROUND ${game.round} · ${byFold ? 'FOLD' : 'SHOWDOWN'}`,
       portrait: after, quote: rival.line, details: hands,
-      verdict: { id: rival.id, name: rival.name, displayName: rival.displayName, revealed: !byFold, bust: busted ? (busted.human ? 'YOU' : rival.id.toUpperCase()) : '',
+      verdict: { id: rival.id, name: rival.name, displayName: rival.displayName, revealed: !byFold, bust: busted ? (busted.human ? 'YOU' : rival.displayName.toUpperCase()) : '',
         outcome: tied ? 'draw' : winner.human ? 'win' : 'loss' },
       duration: byFold ? 3300 : 2300
     });
@@ -784,10 +806,10 @@
     const result = game.lastResult;
     if (game.phase !== 'result' || result.purchase || result.busted !== rival || rival.chips !== 0 ||
         result.winners.length !== 1 || result.winners[0] !== you) return null;
-    const garment = wardrobe[rival.id].garments[rival.outfit];
+    const garment = rival.wardrobe.garments[rival.outfit];
     if (!garment) return null;
     // Choose once for this offer, including when rendering or reopening artwork.
-    const line = result.offerLine ??= pickLine(wardrobe[rival.id].offers[rival.outfit], rival.line);
+    const line = result.offerLine ??= pickLine(rival.wardrobe.offers[rival.outfit], rival.line);
     return { price: buybackPrice, garment, affordable: you.chips > buybackPrice, line };
   }
 
@@ -804,7 +826,7 @@
     const entry = game.history[game.history.length - 1];
     entry.change = you.chips - you.openingChips;
     entry.purchase = purchase;
-    rival.line = pickLine(wardrobe[rival.id].lines[rival.outfit - 1], rival.line);
+    rival.line = pickLine(rival.wardrobe.lines[rival.outfit - 1], rival.line);
     rival.mood = 0;
     preloadPortraits(rival);
     stage.play('coin');
@@ -813,24 +835,26 @@
   }
 
   function outfitPhoto(rival) {
-    return { src: portraits(rival, 0), title: wardrobe[rival.id].looks[rival.outfit], caption: rival.line };
+    return { src: portraits(rival, 0), title: rival.wardrobe.looks[rival.outfit], caption: rival.line };
   }
 
   function completeVictory() {
     const [you, rival] = players;
-    return you.chips > 0 && rival.chips === 0 && rival.outfit === wardrobe[rival.id].garments.length;
+    return you.chips > 0 && rival.chips === 0 && rival.outfit === rival.wardrobe.garments.length;
   }
 
   function endingPhotos() {
     const [you, rival] = players;
-    const photo = (suffix, title, caption) => ({ src: `./art/${rival.id}-reward${suffix}.webp`, title, caption });
+    const photo = (key, mood, title, caption) => ({
+      src: rival.art[key] ?? portraits(rival, mood), wide: rival.art[key + 'Wide'], title, caption
+    });
     if (you.chips > 0) {
-      if (game.ending === 'toast') return [photo('2', '勝者への一杯', game.endingLine ??= pickLine(wardrobe[rival.id].toast, rival.line))];
-      if (game.ending === 'spent') return [photo('1', '最後の一枚', game.endingLine ??= pickLine(soulLines[rival.id].spent, rival.line))];
+      if (game.ending === 'toast') return [photo('toast', 'neutral', '勝者への一杯', game.endingLine ??= pickLine(rival.wardrobe.toast, rival.line))];
+      if (game.ending === 'spent') return [photo('spent', 'loss', rival.spentTitle ?? '最後の一枚', game.endingLine ??= pickLine(rival.soul.spent, rival.line))];
       return [];
     }
-    if (rival.outfit < 2) return [photo('-bust', '勝者のまなざし', rival.line)];
-    return [photo('-bust-bikini', '勝者のまなざし・水着', rival.line)];
+    if (rival.outfit < 2) return [photo('bust', 'win', '勝者のまなざし', rival.line)];
+    return [photo('finalBust', 'win', '勝者のまなざし・水着', rival.line)];
   }
 
   function showBustArt() {
@@ -841,7 +865,7 @@
     let index = 0;
     function display() {
       const photo = photos[index];
-      dialog.querySelector('source').srcset = photo.src.replace('./art/', './art/wide/');
+      dialog.querySelector('source').srcset = photo.wide ?? photo.src;
       const img = dialog.querySelector('img');
       img.src = photo.src;
       img.alt = `${rival.name} · ${photo.title}`;
@@ -977,7 +1001,7 @@
   function characterScene(p, art, line, { alt = '', side = 'right', speaking = false, speechToggle = false, resultTitle = '', resultNote = '' } = {}) {
     const speech = line ? `<q class="speech-bubble${speaking ? ' just-spoken' : ''}">${line}</q>` : '';
     const soul = verdictPortrait.framing(art).soul;
-    const standing = art === portraits(p) || soul;
+    const standing = portraitAssets.describe(art) || soul;
     return `<div class="character-scene${speechToggle ? ' duel-portrait' : ''}${standing ? ' standing-scene' : ''}${soul ? ' soul-battle-scene' : ''}" data-side="${side}" data-outfit="${p.outfit ?? 0}" style="${soul ? verdictPortrait.sceneStyle(art) : portraitAssets.sceneStyle(p.outfit)}">
       ${standing ? verdictPortrait.image(art, alt, 'character-art') : `<img class="character-art" src="${art}" alt="${alt}">`}
       <span class="character-label"><strong lang="en">${p.displayName}</strong></span>
@@ -987,7 +1011,8 @@
   }
 
   function battleArt(p) {
-    return game.soul && !game.soul.verdict ? verdictPortrait.soulArt(p.id) : portraits(p);
+    if (game.soul && !game.soul.verdict) return p.art.soulBattle ?? portraits(p, 'resolve');
+    return portraits(p);
   }
 
   function renderRival(p) {
@@ -1180,7 +1205,7 @@
     game.selectedShow = null;
     game.lastResult = null;
     players.forEach(dealHand);
-    rival.line = pickLine(soulLines[rival.id][first ? 'playing' : 'again'], rival.line);
+    rival.line = pickLine(rival.soul[first ? 'playing' : 'again'], rival.line);
     render();
     window.scrollTo(0, 0);
     if (first) await animateTableCoins([{ from: 'you', to: 'pot', amount: game.soul.stake }]);
@@ -1205,7 +1230,7 @@
     game.soul.verdict = !winner ? 'tie' : winner.human ? 'win' : 'loss';
     game.history.push({ soul: game.soul.turn, winnerNames: winner?.name ?? '引き分け',
       change: winner === rival ? -game.soul.stake : 0 });
-    const lines = soulLines[rival.id];
+    const lines = rival.soul;
     if (winner) {
       rival.line = pickLine(winner.human ? lines.defeat : lines.champion, rival.line);
       rival.mood = winner.human ? expressions.despair : expressions.champion;
@@ -1229,7 +1254,7 @@
 
   function renderSoulResult(onTable = false) {
     const { turn, stake, verdict } = game.soul;
-    const rival = players[1], lines = soulLines[rival.id];
+    const rival = players[1], lines = rival.soul;
     const tie = verdict === 'tie';
     const title = tie ? '引き分け' : verdict === 'win' ? 'あなたが魂戦に勝利' : `${players[1].name}の逆転勝利`;
     const scores = players.map(p => {
@@ -1258,7 +1283,7 @@
 
   function renderSoulOffer() {
     const [you, rival] = players;
-    const line = game.soulOfferLine ??= pickLine(soulLines[rival.id].offer, rival.line);
+    const line = game.soulOfferLine ??= pickLine(rival.soul.offer, rival.line);
     return `<section class="victory-scene soul-offer seat-${rival.id}">
       ${characterScene(rival, soulOfferArt(rival), line, { alt: `${rival.name}が静かに立ち上がり、魂の勝負へ誘う` })}
       <div class="victory-script"><p class="receipt-round">完全勝利</p>
@@ -1473,7 +1498,7 @@
     const scene = gameRoot.querySelector('.soul-offer > .character-scene');
     if (!scene) return;
     const character = players[1].id;
-    soulFlamesModule ??= import('./soul-flames.mjs');
+    soulFlamesModule ??= import('./soul-flames.mjs?v=2');
     soulFlamesModule.then(({ attachSoulFlames }) => {
       if (scene.isConnected && !detachSoulFlames) detachSoulFlames = attachSoulFlames(scene, character);
     }).catch(() => { soulFlamesModule = null; });
@@ -1582,8 +1607,8 @@
   // it automatically; an explicit ?debug=1 also supports shared preview URLs.
   const debugRequested = new URLSearchParams(location.search).get('debug') === '1';
   if (debugRequested || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-    import('./debug.mjs?v=5').then(({ installDebug }) => installDebug({
-      rivals, wardrobe, voices, soulLines,
+    import('./debug.mjs?v=7').then(({ installDebug }) => installDebug({
+      rivals,
       restore(snapshot) {
         players.splice(0, players.length, ...snapshot.players);
         Object.assign(game, snapshot.game, { session: game.session + 1 });

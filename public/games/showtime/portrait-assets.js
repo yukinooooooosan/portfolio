@@ -66,12 +66,31 @@ const portraitAssets = (() => {
   const aliases = { 0: 'neutral', 1: 'loss', 2: 'win' };
   const backgrounds = [0, 1, 2].map(level => `./art/backgrounds/stage-${level}.webp`);
   const level = value => Math.max(0, Math.min(2, Math.trunc(Number(value) || 0)));
+  // A profile starts with a single neutral square. Full sets use the same filenames as the original cast.
+  const suffixes = { neutral: '0', loss: '1', win: '2', challenge: 'challenge', comeback: 'comeback',
+    despair: 'despair', embarrassed: 'embarrassed', pale: 'pale', remember: 'remember', resolve: 'resolve' };
+  for (const profile of characters) {
+    const id = profile.id;
+    const moods = profile.fullPortraitSet ? Object.keys(suffixes) : ['neutral'];
+    const outfits = profile.fullPortraitSet ? [0, 1, 2] : [0];
+    for (const outfit of outfits) {
+      for (const mood of moods) {
+        const key = `${id}/${outfit}/${mood}`;
+        if (entries[key]) continue;
+        const variant = outfit === 0 ? '' : mood === 'neutral' ? String(outfit) : `-lv${outfit}`;
+        entries[key] = {
+          src: `./art/standing/${id}-${suffixes[mood]}${variant}.webp`, character: id, outfit, mood,
+          face: [375, 125, 625, 375], headTop: 0, ...profile.portraits?.[`${outfit}/${mood}`]
+        };
+      }
+    }
+  }
   const bySource = new Map(Object.values(entries).map(entry => [entry.src.split('/').pop(), entry]));
 
   function get(character, outfit = 0, mood = 0) {
-    const id = character === 'suzu' ? 'suzu' : 'kohaku';
     const expression = aliases[mood] ?? mood;
-    return entries[`${id}/${level(outfit)}/${expression}`] ?? entries[`${id}/${level(outfit)}/neutral`];
+    return entries[`${character}/${level(outfit)}/${expression}`] ?? entries[`${character}/${level(outfit)}/neutral`]
+      ?? entries[`${character}/0/neutral`];
   }
   function describe(src = '') {
     const path = src.split(/[?#]/)[0];

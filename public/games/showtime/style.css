@@ -5,6 +5,9 @@
   --gold: #f2cf8b;
   --line: #b59a6c52;
   --panel: #251e22;
+  --seat: #ecd9a6;
+  --seat-dark: #524539;
+  --poster: #383034;
   --serif: "Baskervville", Baskerville, "Times New Roman", Georgia, serif;
   --jp-serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
   --title-font: var(--serif);
@@ -64,6 +67,10 @@ a.subtle-button:focus-visible { outline: 3px solid #ffdc8d; outline-offset: 3px;
 .primary-button:not(:disabled):active,.secondary-button:not(:disabled):active { transform: translateY(1px); }
 .full-width { width: 100%; }
 .seat-kohaku { --seat: #ffc38e; --seat-dark: #6d3231; --poster: #4a252b; }
+.seat-blond-dealer { --seat: #b1e6c6; --seat-dark: #36584c; --poster: #223e35; }
+.arena.seat-blond-dealer .table-rival { --lane-color: #7fddba; }
+.soul-offer.seat-blond-dealer { --soul-flame-color: #a8f1b5; }
+.duel-portrait > #chip-gauge.seat-blond-dealer { --rival-light: #d3f6cf; --rival-bright: #6ebba3; --rival-shadow: #245947; }
 .seat-suzu { --seat: #cec1fa; --seat-dark: #51436a; --poster: #322c48; }
 
 /* The marquee and the rival posters share one brass trim. */
@@ -91,7 +98,7 @@ a.subtle-button:focus-visible { outline: 3px solid #ffdc8d; outline-offset: 3px;
 .roster-rule::before { content: ""; position: absolute; left: 0; top: -2px; width: 5px; height: 5px; background: #ceac79; transform: rotate(45deg); }
 .roster-heading p { font-size: .75rem; color: var(--muted); margin: 0; }
 .roster-heading i { padding: 0 4px; font-style: normal; font-size: .48rem; color: var(--gold); vertical-align: middle; }
-.roster-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(12px, 1.8vw, 24px); }
+.roster-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 180px),1fr)); gap: clamp(12px, 1.8vw, 24px); }
 .hero-rival {
   position: relative; isolation: isolate; display: grid; grid-template-columns: 49% 1fr; min-width: 0;
   min-height: clamp(210px, 19vw, 248px); padding: 0; text-align: left; color: var(--ink);

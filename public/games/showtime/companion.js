@@ -6,7 +6,7 @@ const companionGuide = (() => {
   const common = {
     hand_pair: [
       'おっ、ペアっす。二つ揃って＋2点、まずは足場ができたっすね。',
-      'ペアっすねぇ。同じ目を二個見せれば、あの女に三つ目を勘ぐらせられるっす。',
+      'ペアっすねぇ。同じ目を二個見せれば、{rivalName}に三つ目を勘ぐらせられるっす。',
       '二つお揃いっす。今は{yourScore}点、ニヤける前に残りの目も見るっすよ。'
     ],
     hand_stairs: [
@@ -17,7 +17,7 @@ const companionGuide = (() => {
     hand_triple: [
       '旦那、トリプルっす！ 二個目も見せて宣言すれば＋16点、顔に出しすぎないっすよ。',
       '三つ揃ってるっす……！ でも、役のボーナスは宣言してからっすよ。',
-      'へへっ、本物のトリプルっす。あの女に見せる顔、ちょっと抑えるっす。宣言も忘れずに。'
+      'へへっ、本物のトリプルっす。{rivalName}に見せる顔、ちょっと抑えるっす。宣言も忘れずに。'
     ],
     hand_pin: [
       'ピンゾロっす！ 全部1でも弱気にならないで、宣言成功で＋37点っすよ。',
@@ -111,12 +111,12 @@ const companionGuide = (() => {
       '三つ目は秘密のままっす。いやぁ、二人で悪いことした気分っすね。'
     ],
     rivalCaught: [
-      'あの女も嘘ついてたっすねぇ。三つ目を開けるまでは分からないもんっす。',
+      '{rivalName}も嘘ついてたっすねぇ。三つ目を開けるまでは分からないもんっす。',
       '宣言、ハッタリだったっすね。こっちも人のこと言えないっすけど。'
     ],
     draw: ['引き分けっすか。気が合うのか、意地の張り合いなのか。', 'おあいこっすね。いいところで決着を焦らすっすねぇ。'],
-    rivalAllin: ['あの女、残り全部出したっす。まだ空っぽにしたことにはならないっすよ。', '向こうも財布ごと勝負っすね。ニヤけるのは結果を見てからっす。'],
-    bankrupt: ['あの女、もうチップないっす。分からせちゃいましたねぇ。', 'へへっ、すっからかんっす。さっきまでの威勢、どこ行ったんすか。'],
+    rivalAllin: ['{rivalName}、残り全部出したっす。まだ空っぽにしたことにはならないっすよ。', '向こうも財布ごと勝負っすね。ニヤけるのは結果を見てからっす。'],
+    bankrupt: ['{rivalName}、もうチップないっす。分からせちゃいましたねぇ。', 'へへっ、すっからかんっす。さっきまでの威勢、どこ行ったんすか。'],
     soulOffer: ['勝ちはもう手に入ってるっす。もう一勝負なら全額っすよ。旦那、どうするっすか。', '魂まで出してきたっすか……。受けるなら、こっちも全チップっす。'],
     soulPlay: ['今度は追加のベットなしっす。無料の振り直しは一投に一回、使いどころを考えるっす。', '魂を賭けたって、ダイスはダイスっす。公開と振り直し、落ち着いて選ぶっす。'],
     soulWin: ['やったっす……！ 旦那、自分、さっきまで傘の裏まで震えてたっす。', '最後の勝負もいただきっす。今だけは、素直にすごいって言わせてほしいっす。'],
@@ -132,7 +132,28 @@ const companionGuide = (() => {
     ]
   };
 
+  const rivalNames = { 'blond-dealer': 'りつさん', kohaku: 'あの女', suzu: 'あの女' };
   const opponents = {
+    'blond-dealer': {
+      choose: ['金のダイスのほうはお守りっす。読むなら卓の上に出た目っすよ。','りつさん、客席に座ったのにチップの数え方が店員のままっす。'],
+      show: ['二点を取ると、りつさんにも一個ぶん情報が渡るっす。どっちが得っすかね。'],
+      claim: ['本物っすね。安い賭けならあの人、覗きに来ますよ。'],
+      bluff: ['いくら払って手を見るか、あの人はそこを考えるっす。嘘なら覚悟も要るっす。'],
+      bet: ['こっちの公開目とコールの値段、両方見てるっすよ。',
+        '旦那、あの男女、分からせましょうぜ。……しーっ。今こっち見たっす。'],
+      raised: ['値段を書き直してきたっす。旦那、払ったあと何枚残ります？',
+        'あっ、向こうから来たっす。……旦那、分からせる係はそっちっすよ。自分は応援っす。'],
+      claimed: ['いつも慎重でも、宣言の中身までは保証しないっすよ。'],
+      reply: ['りつさんの手番っす。ダイスと指先、どっち見るか迷うっすねぇ。'],
+      rivalLow: ['きれいに揃え直して残り{rivalChips}枚っす。少ないほど数えやすいのが切ないっす。',
+        'あの男女、残り{rivalChips}枚でまだあの顔っすよ。旦那、「参った」の一言、聞きたくないっすか？'],
+      outfit1: ['ベストは椅子へ、ダイスはポケットから手へ。あれだけは手放さないんすね。','制服を脱いだらちょっと楽しそうっす。次も十枚ぶん、本気で来るっすよ。'],
+      outfit2: ['金のダイスを回す音、止まったっす。今の顔は覚えときたいっすねぇ。','窓を開けてって言うわりに、まだ席を立たないっす。旦那、次の一投っすよ。',
+        'シャツ一枚で十枚、大当たりっす。旦那、畳むの手伝うふりして場所替わって。後ろからも見たいっす。'],
+      bankrupt: ['りつさん、最後の一枚までこっちに寄せたっす。……旦那、そこは胸張って受け取るとこっすよ。','へへっ、あの男女にとうとう「参った」って言わせたっすねぇ。'],
+      soulLoss: [...common.soulLoss, 'あの男女に分からされたの、こっちっすね……。言い出しっぺ？　はい、自分っす。'],
+      idle: ['閉店ベルは鳴ったのに、りつさんが鍵を置かないっす。いい夜っすねぇ。','あんなきれいに積まれたら、チップの山、逆に崩したくなるっす。']
+    },
     kohaku: {
       choose: ['赤髪女は勢いで押してくるっす。見せる目で、どんな手に見せるか考えるっす。', '威勢はいいっすねぇ。手まで強いとは限らないっすよ。'],
       show: ['二個目をそのまま見せれば＋2点っす。赤髪女にどこまで読ませるか、考えるっす。', 'あの女には隠すか見せるか、悩ませてやりたいっすね。振り直して強い目を狙う手もあるっす。'],
@@ -177,7 +198,7 @@ const companionGuide = (() => {
         c.youClaim, c.rivalClaim, c.yourTriple, c.knownBluff, c.lossStreak, c.winStreak,
         c.yourCombo, c.yourHandKey, c.yourRerolled, c.yourScore, c.soul, c.soulVerdict]);
       if (cache.has(key)) return cache.get(key);
-      const rival = opponents[c.character] || opponents.kohaku;
+      const rival = opponents[c.character] ?? {};
       const handKey = `${round}:${c.yourRerolled ? 'reroll' : 'opening'}:${c.yourHandKey}`;
       // Normal reply is transient and immediately covered by the opponent's cut-in.
       // Keep a reroll reaction for the next player decision instead of consuming it there.
@@ -217,7 +238,7 @@ const companionGuide = (() => {
       else if (c.round > 1 && ['rolling', 'choose', 'reply'].includes(c.phase)
         && !chatterRounds.has(round) && random() < .25) {
         event = 'idle'; kind = 'chatter'; chatterRounds.add(round);
-        pool = [...common.idle, ...rival.idle];
+        pool = [...common.idle, ...(rival.idle ?? [])];
       } else event = c.phase === 'claim' ? (c.yourTriple ? 'claim' : 'bluff')
         : c.phase === 'bet' && c.yourTurn && c.toCall > 0 ? 'raised'
         : c.phase === 'bet' && !c.yourTurn ? 'reply' : c.phase === 'rolling' ? 'choose' : c.phase;
@@ -232,7 +253,8 @@ const companionGuide = (() => {
       const chosen = choices[Math.min(choices.length - 1, Math.floor(random() * choices.length))];
       recent.push(chosen.id);
       if (recent.length > 12) recent.shift();
-      return remember({ ...chosen, kind, text: chosen.text.replace(/\{(youChips|rivalChips|toCall|yourScore)\}/g, (_, field) => c[field]) });
+      const rivalName = rivalNames[c.character] ?? '相手';
+      return remember({ ...chosen, kind, text: chosen.text.replace(/\{(youChips|rivalChips|toCall|yourScore|rivalName)\}/g, (_, field) => field === 'rivalName' ? rivalName : c[field]) });
 
       function remember(message) {
         cache.set(key, message);

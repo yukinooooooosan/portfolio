@@ -277,7 +277,7 @@ const stage = (() => {
     return { value: total, note: hand.failed ? 'トリプル宣言失敗' : 'TOTAL', done: true };
   }
 
-  function showdown({ id, displayName, portrait, subtitle, hands }) {
+  function showdown({ id, displayName, portrait, subtitle, hands, quote = '' }) {
     overlay.dataset.kind = 'showdown';
     overlay.innerHTML = `<section class="verdict-panel showdown-panel seat-${id}" data-step="ready" aria-labelledby="showdown-title">
       <header class="verdict-banner" style="${verdictPortrait.sceneStyle?.(portrait) || ''}">
@@ -288,6 +288,7 @@ const stage = (() => {
           <p class="showdown-status" role="status">伏せた手を、オープン。</p>
           <button type="button" class="cutin-skip" aria-label="手の公開演出をスキップ">スキップ ›</button>
         </div>
+        ${quote ? `<q class="speech-bubble verdict-quote">${quote}</q>` : ''}
       </header>
       <div class="verdict-hands">${hands.map(hand => `<div class="verdict-hand" data-seat="${hand.seat}">
         <div class="verdict-hand-heading"><h3 lang="en">READY</h3><span class="verdict-seat">${hand.name}</span></div>
