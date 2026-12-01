@@ -65,7 +65,12 @@
     if (!game.soul && p.openingChips - players[0].openingChips >= 6) {
       lines = p.voices[action + 'Ahead'] ?? lines;
     }
+    // A running joke gets a quiet round between appearances.
+    if (p.infrequentLines && game.round - (p.lastInfrequentRound ?? -Infinity) < 2) {
+      lines = lines.filter(line => !p.infrequentLines.has(line));
+    }
     p.line = pickLine(lines, p.line);
+    if (p.infrequentLines?.has(p.line)) p.lastInfrequentRound = game.round;
     p.bubbleSide = Math.random() < .5 ? 'left' : 'right';
     p.bubbleRow = ['top', 'middle', 'bottom'][Math.floor(Math.random() * 3)];
     p.mood = expressions[action] ?? 0;
